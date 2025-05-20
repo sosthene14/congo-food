@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+.orange-btn {
+  background-color: #F97316 !important; /* Tailwind's orange-500 */
+  border-color: #F97316 !important;
+  color: #ffffff !important;
+}
+
+.orange-btn:hover {
+  background-color: #E55F0F !important; /* Slightly darker orange (orange-600) */
+  border-color: #E55F0F !important;
+}
+
+.orange-btn:focus {
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2) !important;
+}
+
+.orange-btn:disabled {
+  background-color: #FDBA74 !important; /* Lighter orange (orange-300) */
+  border-color: #FDBA74 !important;
+  color: #ffffff !important;
+  opacity: 0.7 !important;
+}
+
+.orange-btn .ant-btn-loading-icon {
+  color: #ffffff !important;
+}
