@@ -83,7 +83,7 @@ export const PendingOrdersModal = ({ isOpen, onClose }: PendingOrdersModalProps)
                     address:
                       order.deliveryMode === 'delivery'
                         ? `Lat: ${order.deliveryLocation?.latitude}, Lon: ${order.deliveryLocation?.longitude}`
-                        : 'Retrait en restaurant',
+                        : 'Non renseigné',
                   },
                 };
 

@@ -10,14 +10,14 @@ interface PriceSelectorModalProps {
   onClose: () => void;
 }
 
-const PriceSelectorModal = ({ dish, customizations, onAddToCart, onClose }: PriceSelectorModalProps) => {
+const PriceSelectorModal = ({ dish, onAddToCart, onClose }: PriceSelectorModalProps) => {
   const [selectedPrice, setSelectedPrice] = useState<number>(dish?.multiPrice?.[0]?.price ?? 0);
   const [quantity, setQuantity] = useState<number>(1);
 
   // Format options for React Select
   const priceOptions = dish?.multiPrice?.map((priceOption) => ({
     value: priceOption.price,
-    label: `${priceOption.name} - ${priceOption.price.toFixed(2)}XAF`,
+    label: `${priceOption.name} - ${priceOption.price.toFixed(2)}XOF`,
   }));
 
   const handleAdd = () => {
@@ -39,7 +39,7 @@ const PriceSelectorModal = ({ dish, customizations, onAddToCart, onClose }: Pric
             <Select
               options={priceOptions}
               value={priceOptions?.find((option) => option.value === selectedPrice)}
-              onChange={(selectedOption) => setSelectedPrice(selectedOption?.value ?? dish?.multiPrice?.[0]?.price)}
+              onChange={(selectedOption) => setSelectedPrice(selectedOption?.value ?? dish?.multiPrice?.[0]?.price ?? 0)}
               className="w-full"
               classNamePrefix="react-select"
               styles={{

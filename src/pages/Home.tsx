@@ -6,8 +6,9 @@ import { CategoriesCarousel } from '../components/CategoriesCarousel';
 import RestaurantList from './RestaurantList';
 import { NavLink } from 'react-router-dom';
 import { useRestaurant } from '../hooks/useRestaurant';
-import { useCategoryStore } from '../store/useCategoryStore';
 import { useCategoryApi } from '../hooks/useCategories';
+import { useRestaurantStore } from '../store/useRestaurantStore';
+import EmptyRestaurants from '../components/layout/EmptyRestaurant';
 
 const RestaurantSkeleton = () => {
   return (
@@ -32,37 +33,24 @@ const RestaurantSkeleton = () => {
 };
 
 const Home: React.FC = () => {
-  const { fetchRestaurants } = useRestaurant();
+  const {restaurants} = useRestaurantStore()
   const [isLoading, setIsLoading] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+    const { fetchRestaurants } = useRestaurant();
 
-  const {fetchCategories} = useCategoryApi()
-
-  useEffect(()=>{
-    fetchCategories()
-  },[])
-
-  const getRestaurants = async () => {
-    setIsLoading(true);
-    setError(null);
-    
-    try {
-      await fetchRestaurants();
-      setIsLoading(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur s'est produite lors du chargement des restaurants");
-      setIsLoading(false);
-    }
-  };
+  
 
   useEffect(() => {
-    getRestaurants();
+    fetchRestaurants();
   }, [retryCount]);
 
   const handleRetry = () => {
     setRetryCount(prev => prev + 1);
   };
+
+  // Fonction pour déterminer si on doit afficher le composant EmptyRestaurants
+  const shouldShowEmptyState = !isLoading && !error && restaurants.length === 0;
 
   return (
     <div className="bg-gray-50 text-gray-900 w-full min-h-screen flex flex-col">
@@ -72,7 +60,7 @@ const Home: React.FC = () => {
       <main className="w-full px-4 md:px-6 lg:px-12 py-8">
         {/* Introduction */}
         <section className="text-center mb-16">
-          <h1 className="text-4xl font-extrabold mb-4 text-gray-800">Bienvenue sur <span className="text-orange-600">Marketplace Resto</span></h1>
+          <h1 className="text-4xl font-extrabold mb-4 text-gray-800">Bienvenue sur <span className="text-orange-600">Congo food</span></h1>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
             Explorez, commandez et savourez. Trouvez les meilleurs restaurants autour de vous !
           </p>
@@ -92,23 +80,29 @@ const Home: React.FC = () => {
             Nos Restaurants
           </h2>
 
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              {isLoading && (
-                <span className="inline-flex items-center">
-                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-orange-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  <span className="text-gray-600">Chargement des restaurants...</span>
-                </span>
+          {/* Header avec bouton "Voir tout" - Affiché seulement s'il y a des restaurants */}
+          {!shouldShowEmptyState && (
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                {isLoading && (
+                  <span className="inline-flex items-center">
+                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-orange-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span className="text-gray-600">Chargement des restaurants...</span>
+                  </span>
+                )}
+              </div>
+              {restaurants.length > 0 && (
+                <NavLink to="/restaurants" className="text-white bg-orange-500 p-2 rounded-md hover:bg-orange-600 transition-colors font-medium">
+                  Voir tout
+                </NavLink>
               )}
             </div>
-            <NavLink to="/restaurants" className="text-white bg-orange-500 p-2 rounded-md hover:bg-orange-600 transition-colors font-medium">
-              Voir tout
-            </NavLink>
-          </div>
+          )}
 
+          {/* Gestion des erreurs */}
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 p-4 mb-6 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between">
               <div className="flex items-center mb-2 sm:mb-0">
@@ -126,8 +120,11 @@ const Home: React.FC = () => {
             </div>
           )}
 
+          {/* Contenu principal */}
           {isLoading ? (
             <RestaurantSkeleton />
+          ) : shouldShowEmptyState ? (
+            <EmptyRestaurants />
           ) : (
             <RestaurantList />
           )}

@@ -10,7 +10,9 @@ import { useRestaurant } from "../hooks/useRestaurant";
 import { getUserLocation } from "../types/lib";
 import { useLocationStore } from "../store/useLocationStore";
 import useOrders from "../hooks/useOrder";
-
+import { useIngredients } from "../hooks/useIngredients";
+import useCities from "../hooks/useCities";
+import { useCategoryApi } from "../hooks/useCategories";
 
 interface AuthStore {
   user: User | null;
@@ -21,8 +23,6 @@ interface DishStore {
   loading: boolean;
 }
 
-
-
 interface SplashScreenProps {
   children: React.ReactNode;
 }
@@ -31,63 +31,33 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
   const [loading, setLoading] = useState(true);
   const [fadeOut, setFadeOut] = useState(false);
   const [contentVisible, setContentVisible] = useState(false);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const { user } = useAuthStore() as AuthStore;
   const navigate = useNavigate();
   const location = useLocation();
   const { fetchDishes, loading: dishesLoading } = useDishStore() as DishStore;
   const { getUserById, isLoading: userLoading } = useUser();
-  const {fetchRestaurants} = useRestaurant()
-  const {setUserLocation} = useLocationStore()
-  const {getAllRestautOrders} = useOrders()
+  const { setUserLocation } = useLocationStore();
+  const { getAllRestautOrders } = useOrders();
+  const {getIngredients} = useIngredients()
+  const {getDeliveryPrices} = useCities()
 
   const hasFetchedUser = useRef(false);
   const maxLoadingTime = 5000; // 5 seconds max loading time
 
-  // Fetch data and track loading states
-  useEffect(() => {
-    
-    const fetchData = async () => {
-      try {
-        // Always fetch categories
-        // const categoriesPromise = fetchCategories();
-
-        // Fetch user details and dishes for restaurant role
-        if (user && user.role === "restaurant" && !hasFetchedUser.current) {
-          hasFetchedUser.current = true;
-          const dishesPromise = fetchDishes();
-          const orders = getAllRestautOrders(user.id)
-          const userPromise = getUserById(user.id);
-          await Promise.all([dishesPromise, userPromise,orders]);
-        } else {
-          // await categoriesPromise;
-        }
-      } catch (error) {
-        console.error("Error fetching data:", error);
-        // Continue to hide splash screen even if there's an error
-      }
-    };
-
-    fetchData();
-  }, [user]);
-
-  useEffect(() => {
-    const fetchCategoriesData = async () => {
-      try {
-        if (!loading) {
-          await fetchRestaurants()
-        }
+    const {fetchCategories} = useCategoryApi()
+    const { fetchRestaurants } = useRestaurant();
+    const {getCities} = useCities()
+  
+  
+    useEffect(()=>{
+      fetchCategories()
+      fetchRestaurants()
+      getCities()
       
-      } catch (error) {
-        console.error("Error fetching categories:", error);
-      }
-    };
+    },[])
 
-    fetchCategoriesData();
-  }
-  , []);
-
-
-
+  // Fetch user location
   useEffect(() => {
     getUserLocation()
       .then((pos) =>
@@ -97,25 +67,55 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
         })
       )
       .catch((err) => console.error('Erreur localisation :', err.message));
-  }, []);
+  }, [setUserLocation]);
 
-  // Animation and loading effect
+  // Fetch all necessary data
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // Always fetch restaurants data
+        
+        // Fetch user-specific data if user exists and is a restaurant
+        if (user && user.role === "restaurant" && !hasFetchedUser.current) {
+          hasFetchedUser.current = true;
+          const promises = [
+            fetchDishes(),
+            getUserById(user.id),
+            getAllRestautOrders(user.id),
+            getIngredients(),
+            getDeliveryPrices()
+          ];
+          await Promise.all(promises);
+        }
+        
+        // Mark data as loaded
+        setDataLoaded(true);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        // Still mark as loaded even if there's an error to avoid infinite loading
+        setDataLoaded(true);
+      }
+    };
+
+    fetchData();
+  }, [user]);
+
+  // Handle splash screen animation and navigation
   useEffect(() => {
     // Start content animation
     const contentTimer = setTimeout(() => setContentVisible(true), 100);
 
     // Check if all data is loaded or max time is reached
     const checkLoading = () => {
-      const allDataLoaded = (!user || (user.role !== "restaurant" || (!dishesLoading && !userLoading)));
+      const allDataLoaded = dataLoaded && (!user || 
+        (user.role !== "restaurant" || (!dishesLoading && !userLoading)));
+      
       if (allDataLoaded) {
         setFadeOut(true);
         setTimeout(() => {
           setLoading(false);
-          // Define public routes
-          const publicRoutes = ["/", "/login", "/register","/restaurants/details/Mandarine"];
-          if (!user && !publicRoutes.includes(location.pathname)) {
-            navigate("/", { replace: true });
-          }
+          // We allow all routes - no more redirects to home
+          // NotFoundPage will be shown by the router for invalid routes
         }, 500); // Match fade-out duration
       }
     };
@@ -128,10 +128,8 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
       setFadeOut(true);
       setTimeout(() => {
         setLoading(false);
-        const publicRoutes = ["/", "/login", "/register","/restaurants/details/Mandarine"];
-        if (!user && !publicRoutes.includes(location.pathname)) {
-          navigate("/", { replace: true });
-        }
+        // We allow all routes - no more redirects to home
+        // NotFoundPage will be shown by the router for invalid routes
       }, 500);
     }, maxLoadingTime);
 
@@ -140,23 +138,37 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
       clearTimeout(maxTimer);
       clearInterval(pollInterval);
     };
-  }, [ user, dishesLoading, userLoading]);
+  }, [dataLoaded, user, dishesLoading, userLoading, navigate, location.pathname]);
 
-  if (!loading) {
-     if (user?.role === "restaurant" && user?.restaurantName?.length > 0) {
-      return <RestauDashBoard />;
-    }
-    else if (user?.role === "restaurant" && user?.restaurantName === undefined) {
-        return <RestaurantForm />
-      }
-     
-      else {
-        return <>{children}</>;
-  
-      }
+  // Check if user is authenticated for restricted paths
+  useEffect(() => {
+    // Only run this when loading is finished to avoid redirects during load
+    if (!loading && !user) {
+      // These routes specifically require authentication
+      const authRequiredRoutes = ["/dashboard", "/profile", "/orders", "/settings"];
       
+      // If current path requires auth and user is not logged in, redirect to login
+      if (authRequiredRoutes.some(route => location.pathname === route)) {
+        navigate("/login", { replace: true, state: { from: location.pathname } });
+      }
     }
+  }, [loading, user, location.pathname, navigate]);
+
+  // Render appropriate component after loading
+  if (!loading) {
+    if (user?.role === "restaurant") {
+      // Only render RestauDashBoard if restaurantName exists and has length
+      if (user.restaurantName && user.restaurantName.length > 0) {
+        return <RestauDashBoard />;
+      } else {
+        return <RestaurantForm />;
+      }
+    } else {
+      return <>{children}</>;
+    }
+  }
   
+  // Render splash screen while loading
   return (
     <div
       className={`fixed inset-0 flex flex-col items-center justify-center bg-orange-500 z-50 transition-opacity duration-500 ease-in-out ${

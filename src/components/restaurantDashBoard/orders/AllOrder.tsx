@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import {  useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Calendar, BarChart3, SlidersHorizontal } from 'lucide-react';
 import Select from 'react-select';
@@ -12,13 +12,12 @@ import { EditOrderModal } from './EditOrderModal';
 import { AnalyticsOrder } from './OrderChart';
 import { Order, OrderStatus } from '../../../types/order';
 import useOrders from '../../../hooks/useOrder';
-import useAuthStore from '../../../store/authStore';
-import { message } from 'antd';
+ import { message } from 'antd';
 
 export const AllOrdersPage = () => {
   const { orders, setOrders } = useUserOrderStore();
   const { dishes } = useDishStore();
-  const { getAllRestautOrders, updateOrderStatus, loading } = useOrders();
+  const {   updateOrderStatus, loading } = useOrders();
 
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -39,9 +38,6 @@ export const AllOrdersPage = () => {
   });
   const [currentPage, setCurrentPage] = useState(0);
   const [itemsPerPage] = useState(10);
-
-  // Fetch initial orders
-
 
   const customSelectStyles = {
     control: (provided: any, state: any) => ({
@@ -454,9 +450,13 @@ export const AllOrdersPage = () => {
                         <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                           N° Commande
                         </th>
+                         <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                          Client
+                        </th>
                         <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                           Téléphone
                         </th>
+
                         <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                           Date
                         </th>
@@ -480,24 +480,28 @@ export const AllOrdersPage = () => {
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                             #{order.id}
                           </td>
+
+                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {order.customerName || 'Non renseigné'}
+                          </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                             {order.phoneNumber || 'Inconnu'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                             {order.createdAt
-                              ? format(new Date(order.createdAt), 'dd MMM yyyy', {
+                              ? format(new Date(order.createdAt), 'dd MMM yyyy HH:mm', {
                                   locale: fr,
                                 })
                               : 'Inconnue'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            {(order.totalPrice ?? 0).toFixed(2)} XAF
+                            {(order.totalPrice ?? 0).toFixed(2)} XOF
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
                             <span
                               className={`px-3 py-1 rounded-full text-xs font-medium ${
-                                statusStyles[order.status]?.bg || 'bg-gray-100'
-                              } ${statusStyles[order.status]?.text || 'text-gray-800'}`}
+                                statusStyles[order.status as keyof typeof statusStyles]?.bg || 'bg-gray-100'
+                              } ${statusStyles[order.status as keyof typeof statusStyles]?.text || 'text-gray-800'}`}
                             >
                               {statusFilterOptions.find((opt) => opt.value === order.status)?.label ||
                                 order.status}

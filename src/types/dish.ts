@@ -10,7 +10,10 @@ export interface Dish {
     restaurantName: string;
     description: string;
     restaurantAddress: string;
+    customId: string;
     reason?: string;
+    selectedPrice: number;
+    quantity: number;
     restaurantPosition: {
       lat: number;
       lng: number;
@@ -26,7 +29,7 @@ export interface Dish {
     isValided?: boolean;
     price: number;
     multiPrice?: Size[];
-    imageUrl: string | File | null;
+    imageUrl: string
     categoryId: string;
     customizationOptions?: {
       id: string;

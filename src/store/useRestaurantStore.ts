@@ -1,10 +1,12 @@
 import { create } from 'zustand';
+import { DeliveryPrice } from './useCitiesStore';
 
 
 export interface Restaurant {
   id?: string;
   name?: string;
   restaurantName: string;
+  customId?:string;
   restaurantAddress: string;
   restaurantPosition?: { lat: number; lng: number };
   restaurantCity?: string;
@@ -14,6 +16,7 @@ export interface Restaurant {
   restaurantDescription?: string;
   restaurantLogo:string;
   restaurantImage:string;
+  
   restaurantDefaultOpeningHours?: {
     monday: { start: string; end: string }[];
     tuesday: { start: string; end: string }[];
@@ -24,8 +27,9 @@ export interface Restaurant {
     sunday: { start: string; end: string }[];
   };
   restaurantRatingCount?: number;
-  restaurantOpeningHoursExceptions?: {
-    [key: string]: { start: string; end: string }[];
+   restaurantOpeningHoursExceptions?: {
+    date: string;
+    hours: { start: string; end: string }[];
   }[];
   isOpen?: boolean;
 }
@@ -34,10 +38,14 @@ export interface Restaurant {
 interface DishesStore {
   restaurants: Restaurant[];
   setRestaurants: (restaurants: Restaurant[]) => void;
+  openDeliveryPrice: DeliveryPrice[];
+  setOpenDeliveryPrice: (deliveryPrice: DeliveryPrice[]) => void;
 }
 
 // Création du store
 export const useRestaurantStore = create<DishesStore>((set) => ({
   restaurants: [],
+  openDeliveryPrice: [],
+  setOpenDeliveryPrice: (openDeliveryPrice) => set({ openDeliveryPrice }),
   setRestaurants: (restaurants) => set({ restaurants }),
 }));

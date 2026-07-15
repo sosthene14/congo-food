@@ -8,7 +8,7 @@ import { Modal, Button, TimePicker, Checkbox, Select } from 'antd';
 import { Save, Clock, Trash2 } from 'lucide-react';
 import useUser from '../../../hooks/useUser';
 import type { Restaurant } from '../../../store/useRestaurantStore';
-import { toast } from 'react-toastify';
+import toast from 'react-hot-toast';
 
 // Extend dayjs with the isSameOrBefore plugin
 dayjs.extend(isSameOrBefore);
@@ -81,7 +81,6 @@ const CalendarOpeningHours = ({ restaurant }: CalendarOpeningHoursProps) => {
 
       // Vérifier si un seul des deux champs est rempli
       if ((start && !end) || (!start && end)) {
-        toast.error(`Veuillez remplir les deux champs (début et fin) pour la période ${periodName}, ou laissez-les tous les deux vides.`);
         return false;
       }
 
@@ -179,7 +178,7 @@ const CalendarOpeningHours = ({ restaurant }: CalendarOpeningHoursProps) => {
   const handleSelectSlot = ({ start }: { start: Date }) => {
     const dateStr = dayjs(start).format(dateFormat);
     if (dayjs(start).isBefore(dayjs(), 'day')) {
-      toast.warning("Les dates passées ne peuvent pas être sélectionnées.");
+      toast.error("Les dates passées ne peuvent pas être sélectionnées.");
       return;
     }
     setSelectedDate(dateStr);

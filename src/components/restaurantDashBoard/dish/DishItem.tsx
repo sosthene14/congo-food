@@ -20,7 +20,7 @@ export const DishItem = ({ mappedDish, index }: DishItemProps) => {
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [selectedPrice, setSelectedPrice] = useState(
-    mappedDish?.multiPrice?.length > 0 ? 0 : null
+    mappedDish?.multiPrice && mappedDish?.multiPrice?.length > 0 ? 0 : null
   );
   const { fetchDishes } = useDishStore();
   const { categories } = useCategoryStore();
@@ -35,7 +35,7 @@ export const DishItem = ({ mappedDish, index }: DishItemProps) => {
   const {updateDish} = useDishStore();
 
   const getCurrentPrice = () => {
-    if (mappedDish.multiPrice?.length > 0 && selectedPrice !== null) {
+    if (mappedDish?.multiPrice && mappedDish.multiPrice?.length > 0 && selectedPrice !== null) {
       return mappedDish.multiPrice[selectedPrice].price;
     }
     return mappedDish.price;
@@ -126,10 +126,10 @@ export const DishItem = ({ mappedDish, index }: DishItemProps) => {
               <span className="text-white font-medium text-lg">Indisponible</span>
             </div>
           )}
-          {mappedDish.averageRating > 0 && (
+          {mappedDish?.averageRating && mappedDish.averageRating > 0 && (
             <div className="absolute top-2 right-2 bg-white bg-opacity-90 rounded-full px-2 py-1 flex items-center">
               <Star size={16} className="text-yellow-500 fill-yellow-500" />
-              <span className="ml-1 text-sm font-medium">{mappedDish.averageRating.toFixed(1)}</span>
+              <span className="ml-1 text-sm font-medium">{ mappedDish?.averageRating && mappedDish.averageRating.toFixed(1)}</span>
             </div>
           )}
           <span className="absolute top-2 left-2 bg-blue-500 text-white text-xs px-3 py-1 rounded-full shadow-md">
@@ -246,7 +246,7 @@ export const DishItem = ({ mappedDish, index }: DishItemProps) => {
             <div>
               <h4 className="text-sm font-medium text-gray-800">{mappedDish.restaurantName}</h4>
               <div className="flex items-center">
-                {mappedDish.restaurantRating > 0 && (
+                {mappedDish.restaurantRating && mappedDish.restaurantRating > 0 && (
                   <>
                     <Star size={12} className="text-yellow-500 fill-yellow-500" />
                     <span className="ml-1 text-xs text-gray-600">

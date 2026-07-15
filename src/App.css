@@ -25,3 +25,21 @@
 .orange-btn .ant-btn-loading-icon {
   color: #ffffff !important;
 }
+
+.orange-btn { background-color: #f97316; border-color: #f97316; color: white; }
+
+.ant-btn-primary {
+    background-color: red;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0; /* équivalent à top:0; right:0; bottom:0; left:0 */
+  z-index: 0;
+  /* Si tu veux juste un fond noir transparent */
+  background-color: rgba(0, 0, 0, 0.7);
+
+  /* Si tu voulais un dégradé noir → transparent → noir */
+  /* décommenter selon besoin */
+  /* background: linear-gradient(to bottom, rgba(0,0,0,0.7), rgba(0,0,0,0.6), rgba(0,0,0,0.7)); */
+}

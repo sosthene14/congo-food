@@ -14,7 +14,7 @@ import { useRestaurantStore } from '../store/useRestaurantStore';
              <div>
                  <main className=" mx-auto p-4">
                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                         {restaurants?.map((restaurant) => (
+                         {restaurants?.filter((i)=>i?.restaurantName?.length > 0).map((restaurant) => (
                              <RestaurantCard key={restaurant.id} restaurant={restaurant} />
                          ))}
                      </div>

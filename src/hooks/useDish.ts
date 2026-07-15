@@ -40,7 +40,7 @@ const createDish = useCallback(async (dish: Omit<Dish, 'id' | 'createdAt' | 'upd
   
   try {
     const response = await api.post<Dish>('/dishes', dish);
-    setDishes((prev) => [...prev, response.data]);
+    fetchDishes();
     
     return response.data;
   } catch (err: any) {
@@ -60,6 +60,7 @@ const createDish = useCallback(async (dish: Omit<Dish, 'id' | 'createdAt' | 'upd
         setDishes((prev) =>
             prev.map((d) => (d.id === id ? updatedDish : d))
         );
+        fetchDishes();
         return updatedDish;
     } catch (err: any) {
         setError(err.message || 'Erreur lors de la mise à jour du plat');
@@ -84,11 +85,27 @@ const createDish = useCallback(async (dish: Omit<Dish, 'id' | 'createdAt' | 'upd
         }
     }, []);
 
+    const  searchDishes = useCallback(async (query: string) => {
+        setLoading(true);
+        setError(null);
+        try {
+            const response = await api.get(`/search/dishes/${query}`);
+        
+            return response.data;
+        } catch (err: any) {
+            setError(err.message || 'Erreur lors de la recherche des plats');
+            throw err;
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
     return {
         dishes,
         loading,
         error,
         fetchDishes,
+        searchDishes,
         fetchDish,
         createDish,
         updateDish,

@@ -5,7 +5,10 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: 'client' | 'restaurant' | 'admin';
+  isActive: boolean;
+  updatedAt: string;
+  createdAt: string;
+  role: 'customer' | 'restaurant' | 'admin';
   restaurantName: string;
   restaurantHasPromo:boolean;
   restaurantAddress?: string;

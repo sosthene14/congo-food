@@ -1,263 +1,288 @@
-// import { useState } from "react";
-// import { motion, AnimatePresence } from "framer-motion";
-// import { User, Settings } from "lucide-react";
-// import { useAuthStore } from "../../../store/useAuthStore";
+import useAuthStore from "../../../store/authStore";
 
-// export const ChefProfile = () => {
-//   const [activeTab, setActiveTab] = useState<"profile" | "settings">("profile");
-//   const { user } = useAuthStore();
+export const UserProfil = () => {
+    const { user } = useAuthStore();
 
-//   // Animation variants
-//   const containerVariants = {
-//     hidden: { opacity: 0 },
-//     visible: {
-//       opacity: 1,
-//       transition: {
-//         when: "beforeChildren",
-//         staggerChildren: 0.1,
-//       },
-//     },
-//   };
+    console.log(user);
 
-//   // Default values for fields not in user object
-//   const chefData = {
-//     name: user?.displayName || "Chef Inconnu",
-//     email: user?.email || "N/A",
-//     photo: user?.providerData[0]?.photoURL || "https://via.placeholder.com/150",
-//     bio: "Aucune biographie disponible. Mettez à jour votre profil pour ajouter une description.", // Placeholder
-//     experience: 0, // Placeholder, fetch from backend if available
-//     awards: [], // Placeholder, fetch from backend if available
-//     signatureDishes: [], // Placeholder, fetch from backend if available
-//     createdDishes: 0, // Placeholder, fetch from backend if available
-//     totalOrders: 0, // Placeholder, fetch from backend if available
-//   };
+    if (!user) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="text-center">
+                    <div className="w-16 h-16 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-gray-600">Chargement du profil...</p>
+                </div>
+            </div>
+        );
+    }
 
-//   return (
-//     <motion.div
-//       initial={{ opacity: 0, y: 20 }}
-//       animate={{ opacity: 1, y: 0 }}
-//       exit={{ opacity: 0, y: -20 }}
-//       transition={{ duration: 0.3 }}
-//       className="space-y-6"
-//     >
-//       {/* Header */}
-//       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-//         <div>
-//           <h2 className="text-2xl font-bold text-gray-800">Profil du Chef</h2>
-//           <p className="text-sm text-gray-500 mt-1">
-//             Gérer les informations du chef cuisinier
-//           </p>
-//         </div>
-//         {/* <motion.button
-//           className="px-4 py-2 bg-red-600 text-white rounded-lg shadow-sm flex items-center"
-//           whileHover={{ scale: 1.05, boxShadow: "0 4px 20px rgba(239, 68, 68, 0.3)" }}
-//           whileTap={{ scale: 0.95 }}
-//           onClick={() => setActiveTab("settings")}
-//         >
-//           <Settings size={16} className="mr-2" />
-//           Modifier le profil
-//         </motion.button> */}
-//       </div>
+    // Filtrer et trier les horaires exceptionnels (7 derniers jours, du plus récent au plus ancien)
+    const today = new Date();
+    const oneWeekAgo = new Date(today);
+    oneWeekAgo.setDate(today.getDate() - 7);
 
-//       {/* Navigation Tabs */}
-//       <motion.div
-//         className="bg-white rounded-lg shadow-lg overflow-hidden"
-//         variants={containerVariants}
-//         initial="hidden"
-//         animate="visible"
-//       >
-//         <div className="flex border-b border-gray-200">
-//           <button
-//             onClick={() => setActiveTab("profile")}
-//             className={`flex-1 py-3 px-4 font-medium flex items-center justify-center space-x-2 ${
-//               activeTab === "profile"
-//                 ? "text-red-600 border-b-2 border-red-600"
-//                 : "text-gray-600 hover:bg-gray-50"
-//             }`}
-//           >
-//             <User size={18} />
-//             <span>Profil</span>
-//           </button>
-//           <button
-//             onClick={() => setActiveTab("settings")}
-//             className={`flex-1 py-3 px-4 font-medium flex items-center justify-center space-x-2 ${
-//               activeTab === "settings"
-//                 ? "text-red-600 border-b-2 border-red-600"
-//                 : "text-gray-600 hover:bg-gray-50"
-//             }`}
-//           >
-//             <Settings size={18} />
-//             <span>Paramètres</span>
-//           </button>
-//         </div>
+    const filteredAndSortedExceptions = user.restaurantOpeningHoursExceptions
+        ?.filter(exception => new Date(exception.date) >= oneWeekAgo)
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
 
-//         {/* Content */}
-//         <div className="p-6">
-//           <AnimatePresence mode="wait">
-//             <motion.div
-//               key={activeTab}
-//               initial={{ opacity: 0, x: 20 }}
-//               animate={{ opacity: 1, x: 0 }}
-//               exit={{ opacity: 0, x: -20 }}
-//               transition={{ duration: 0.3 }}
-//               className="space-y-6"
-//             >
-//               {activeTab === "profile" && (
-//                 <>
-//                   <h3 className="text-lg font-medium text-gray-700">Profil du Chef</h3>
-//                   <div className="flex flex-col sm:flex-row gap-6">
-//                     <div className="flex-shrink-0">
-//                       <img
-//                         src={chefData.photo}
-//                         alt={chefData.name}
-//                         className="w-32 h-32 rounded-full object-cover shadow-sm"
-//                       />
-//                     </div>
-//                     <div className="flex-1">
-//                       <h4 className="text-xl font-semibold text-gray-800">{chefData.name}</h4>
-//                       <p className="text-sm text-gray-500 mt-1">{chefData.email}</p>
-//                       <p className="text-gray-600 mt-2">{chefData.bio}</p>
-//                     </div>
-//                   </div>
-//                 </>
-//               )}
 
-//               {activeTab === "settings" && (
-//                 <motion.div
-//                   initial={{ opacity: 0 }}
-//                   animate={{ opacity: 1 }}
-//                   transition={{ duration: 0.3 }}
-//                   className="p-6 bg-white rounded-lg shadow-sm"
-//                 >
-//                   <h3 className="text-xl font-semibold text-gray-800 border-b pb-3 mb-6">
-//                     Paramètres du Profil
-//                   </h3>
-//                   <div className="space-y-6">
-//                     <div>
-//                       <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
-//                       <input
-//                         type="text"
-//                         defaultValue={chefData.name}
-//                         className="mt-1 block w-full px-4 py-2 rounded-md border border-gray-300 shadow-sm focus:border-red-500 focus:ring-1 focus:ring-red-500 sm:text-sm transition-all duration-200"
-//                         placeholder="Entrez le nom du chef"
-//                       />
-//                     </div>
-//                     <div>
-//                       <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-//                       <input
-//                         type="email"
-//                         defaultValue={chefData.email}
-//                         className="mt-1 block w-full px-4 py-2 rounded-md border border-gray-300 shadow-sm focus:border-red-500 focus:ring-1 focus:ring-red-500 sm:text-sm transition-all duration-200"
-//                         placeholder="Entrez l'email"
-//                       />
-//                     </div>
-//                     <div>
-//                       <label className="block text-sm font-medium text-gray-700 mb-1">Biographie</label>
-//                       <textarea
-//                         defaultValue={chefData.bio}
-//                         rows={4}
-//                         className="mt-1 block w-full px-4 py-2 rounded-md border border-gray-300 shadow-sm focus:border-red-500 focus:ring-1 focus:ring-red-500 sm:text-sm transition-all duration-200"
-//                         placeholder="Entrez la biographie du chef"
-//                       />
-//                     </div>
-//                     <div className="space-y-2">
-//                       <label className="block text-sm font-medium text-gray-700 mb-1">Photo</label>
-//                       <div className="flex items-center space-x-4">
-//                         <div className="h-16 w-16 rounded-full bg-gray-100 overflow-hidden border border-gray-200">
-//                           {chefData.photo && (
-//                             <img
-//                               src={chefData.photo}
-//                               alt="Aperçu"
-//                               className="h-full w-full object-cover"
-//                             />
-//                           )}
-//                           {!chefData.photo && (
-//                             <div className="h-full w-full flex items-center justify-center">
-//                               <svg
-//                                 xmlns="http://www.w3.org/2000/svg"
-//                                 className="h-8 w-8 text-gray-400"
-//                                 fill="none"
-//                                 viewBox="0 0 24 24"
-//                                 stroke="currentColor"
-//                               >
-//                                 <path
-//                                   strokeLinecap="round"
-//                                   strokeLinejoin="round"
-//                                   strokeWidth={2}
-//                                   d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-//                                 />
-//                               </svg>
-//                             </div>
-//                           )}
-//                         </div>
-//                         <div className="flex-1">
-//                           <input
-//                             type="text"
-//                             defaultValue={chefData.photo}
-//                             className="block w-full px-4 py-2 rounded-md border border-gray-300 shadow-sm focus:border-red-500 focus:ring-1 focus:ring-red-500 sm:text-sm transition-all duration-200"
-//                             placeholder="Entrez l'URL de la photo"
-//                           />
-//                         </div>
-//                       </div>
-//                     </div>
-//                     <div className="pt-4 flex justify-end space-x-3 border-t border-gray-100">
-//                       <motion.button
-//                         className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg shadow-sm font-medium"
-//                         whileHover={{ scale: 1.02, backgroundColor: "#e5e7eb" }}
-//                         whileTap={{ scale: 0.98 }}
-//                       >
-//                         Annuler
-//                       </motion.button>
-//                       <motion.button
-//                         className="px-6 py-2 bg-red-600 text-white rounded-lg shadow-sm font-medium flex items-center"
-//                         whileHover={{
-//                           scale: 1.02,
-//                           boxShadow: "0 4px 12px rgba(239, 68, 68, 0.25)",
-//                         }}
-//                         whileTap={{ scale: 0.98 }}
-                  
-//                       >
-//                         <svg
-//                           xmlns="http://www.w3.org/2000/svg"
-//                           className="h-5 w-5 mr-1"
-//                           fill="none"
-//                           viewBox="0 0 24 24"
-//                           stroke="currentColor"
-//                         >
-//                           <path
-//                             strokeLinecap="round"
-//                             strokeLinejoin="round"
-//                             strokeWidth={2}
-//                             d="M5 13l4 4L19 7"
-//                           />
-//                         </svg>
-//                         Enregistrer
-//                       </motion.button>
-//                     </div>
-//                   </div>
-//                 </motion.div>
-//               )}
-//             </motion.div>
-//           </AnimatePresence>
-//         </div>
+    return (
+        <div className="min-h-screen bg-gray-50 py-8">
+            <div className="mx-auto px-4">
+                {/* Header du profil */}
+                <div className="bg-white rounded-2xl shadow-lg overflow-hidden mb-6">
+                    <div className="bg-orange-500 h-32 relative">
+                        <div className="absolute -bottom-16 left-8">
+                            <div className="w-32 h-32 bg-white rounded-full p-2 shadow-lg">
+                                {user.restaurantLogo ? (
+                                    <img 
+                                        src={user.restaurantLogo} 
+                                        alt="Logo du restaurant"
+                                        className="w-full h-full rounded-full object-cover"
+                                    />
+                                ) : (
+                                    <div className="w-full h-full rounded-full bg-orange-100 flex items-center justify-center">
+                                        <span className="text-orange-500 text-3xl font-bold">
+                                            {user.name?.charAt(0) || user.email?.charAt(0)}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div className="pt-20 pb-8 px-8">
+                        <div className="flex items-start justify-between">
+                            <div>
+                                <h1 className="text-2xl font-bold text-gray-900 mb-2">{user.name}</h1>
+                                <p className="text-gray-600 mb-1">{user.email}</p>
+                                <div className="flex items-center space-x-4 text-sm text-gray-500">
+                                    <span className="capitalize bg-orange-100 text-orange-700 px-3 py-1 rounded-full">
+                                        {user.role}
+                                    </span>
+                                    <span className={`px-3 py-1 rounded-full ${
+                                        user.isActive 
+                                            ? 'bg-green-100 text-green-700' 
+                                            : 'bg-red-100 text-red-700'
+                                    }`}>
+                                        {user.isActive ? 'Actif' : 'Inactif'}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <button className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-lg transition-colors duration-200">
+                                Modifier le profil
+                            </button>
+                        </div>
+                    </div>
+                </div>
 
-//         {/* Insights */}
-//         <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
-//           <h4 className="font-medium text-gray-700 mb-2">Insights</h4>
-//           <ul className="space-y-1 text-sm text-gray-600">
-//             {activeTab === "profile" && (
-//               <>
-//                 <li>• Visualisez vos informations personnelles</li>
-//               </>
-//             )}
-//             {activeTab === "settings" && (
-//               <>
-//                 <li>• Modifiez votre profil pour refléter votre identité</li>
-//               </>
-//             )}
-//           </ul>
-//         </div>
-//       </motion.div>
-//     </motion.div>
-//   );
-// };
+                {/* Informations du restaurant */}
+                {user.role === 'restaurant' && (
+                    <div className="grid md:grid-cols-2 gap-6 mb-6">
+                        <div className="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                                <svg className="w-5 h-5 text-orange-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+                                </svg>
+                                Informations du restaurant
+                            </h2>
+                            
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="text-sm font-medium text-gray-500">Nom du restaurant</label>
+                                    <p className="text-gray-900 font-medium">{user.restaurantName || 'Non renseigné'}</p>
+                                </div>
+                                
+                                <div>
+                                    <label className="text-sm font-medium text-gray-500">Adresse</label>
+                                    <p className="text-gray-900">{user.restaurantAddress || 'Non renseignée'}</p>
+                                </div>
+                                
+                                <div>
+                                    <label className="text-sm font-medium text-gray-500">Ville</label>
+                                    <p className="text-gray-900">{user.restaurantCity || 'Non renseignée'}</p>
+                                </div>
+                                
+                                <div>
+                                    <label className="text-sm font-medium text-gray-500">Téléphone</label>
+                                    <p className="text-gray-900">{user.restaurantPhoneNumber || 'Non renseigné'}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Position GPS */}
+                        <div className="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                                <svg className="w-5 h-5 text-orange-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+                                </svg>
+                                Position GPS
+                            </h2>
+                            
+                            {user.restaurantPosition ? (
+                                <div className="space-y-3">
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Latitude</label>
+                                        <p className="text-gray-900 font-mono">{user.restaurantPosition.lat}</p>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Longitude</label>
+                                        <p className="text-gray-900 font-mono">{user.restaurantPosition.lng}</p>
+                                    </div>
+                                    <a 
+                                        href={`https://www.google.com/maps?q=${user.restaurantPosition.lat},${user.restaurantPosition.lng}`} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer"
+                                        className="w-full mt-4 bg-orange-100 hover:bg-orange-200 text-orange-700 py-2 px-4 rounded-lg transition-colors duration-200 text-center"
+                                    >
+                                        Voir sur la carte
+                                    </a>
+                                </div>
+                            ) : (
+                                <p className="text-gray-500 text-center py-4">Position non définie</p>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                {/* Horaires d'ouverture par défaut */}
+                {user.role === 'restaurant' && user.restaurantDefaultOpeningHours && (
+                    <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                        <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                            <svg className="w-5 h-5 text-orange-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                            </svg>
+                            Horaires d'ouverture par défaut
+                        </h2>
+                        
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {Object.entries(user.restaurantDefaultOpeningHours).map(([day, hours]) => {
+                                const dayNames = {
+                                    monday: 'Lundi',
+                                    tuesday: 'Mardi',
+                                    wednesday: 'Mercredi',
+                                    thursday: 'Jeudi',
+                                    friday: 'Vendredi',
+                                    saturday: 'Samedi',
+                                    sunday: 'Dimanche'
+                                };
+                                
+                                return (
+                                    <div key={day} className="border border-gray-200 rounded-lg p-3">
+                                        <h3 className="font-medium text-gray-900 mb-2">{dayNames[day]}</h3>
+                                        {hours && hours.length > 0 ? (
+                                            <div className="space-y-1">
+                                                {hours.map((hour, index) => (
+                                                    <p key={index} className="text-sm text-gray-600 bg-orange-50 px-2 py-1 rounded">
+                                                        {hour.start} - {hour.end}
+                                                    </p>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-sm text-red-500">Fermé</p>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
+
+                {/* Horaires d'ouverture exceptionnels */}
+                {user.role === 'restaurant' && filteredAndSortedExceptions && filteredAndSortedExceptions.length > 0 && (
+                    <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                        <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                            <svg className="w-5 h-5 text-orange-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                            </svg>
+                            Horaires d'ouverture exceptionnels
+                        </h2>
+                        
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {filteredAndSortedExceptions.map((exception, index) => (
+                                <div key={index} className="border border-gray-200 rounded-lg p-3">
+                                    <h3 className="font-medium text-gray-900 mb-2">
+                                        {new Date(exception.date).toLocaleDateString('fr-FR', {
+                                            year: 'numeric',
+                                            month: 'long',
+                                            day: 'numeric'
+                                        })}
+                                    </h3>
+                                    {exception.hours && exception.hours.length > 0 ? (
+                                        <div className="space-y-1">
+                                            {exception.hours.map((hour, hourIndex) => (
+                                                <p key={hourIndex} className="text-sm text-gray-600 bg-orange-50 px-2 py-1 rounded">
+                                                    {hour.start} - {hour.end}
+                                                </p>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-red-500">Fermé</p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Informations du compte */}
+                <div className="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                        <svg className="w-5 h-5 text-orange-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-6-3a2 2 0 11-4 0 2 2 0 014 0zm-2 4a5 5 0 00-4.546 2.916A5.986 5.986 0 0010 16a5.986 5.986 0 004.546-2.084A5 5 0 0010 11z" clipRule="evenodd" />
+                        </svg>
+                        Informations du compte
+                    </h2>
+                    
+                    <div className="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <label className="text-sm font-medium text-gray-500">ID du compte</label>
+                            <p className="text-gray-900 font-mono text-sm">{user.id}</p>
+                        </div>
+                        
+                        <div>
+                            <label className="text-sm font-medium text-gray-500">Date de création</label>
+                            <p className="text-gray-900">
+                                {new Date(user.createdAt).toLocaleDateString('fr-FR', {
+                                    year: 'numeric',
+                                    month: 'long',
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                })}
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <label className="text-sm font-medium text-gray-500">Dernière modification</label>
+                            <p className="text-gray-900">
+                                {new Date(user.updatedAt).toLocaleDateString('fr-FR', {
+                                    year: 'numeric',
+                                    month: 'long',
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                })}
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <label className="text-sm font-medium text-gray-500">Statut</label>
+                            <div className="flex items-center mt-1">
+                                <div className={`w-2 h-2 rounded-full mr-2 ${
+                                    user.isActive ? 'bg-green-500' : 'bg-red-500'
+                                }`}></div>
+                                <span className={`text-sm font-medium ${
+                                    user.isActive ? 'text-green-700' : 'text-red-700'
+                                }`}>
+                                    {user.isActive ? 'Compte actif' : 'Compte inactif'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};

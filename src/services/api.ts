@@ -56,6 +56,9 @@ api.interceptors.request.use((config) => {
     config.headers['Content-Type'] = 'application/json';
   }
   
+  // Prevent caching
+  config.headers['Cache-Control'] = 'no-store';
+  
   return config;
 });
 
@@ -65,15 +68,17 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     
-    // Si ce n'est pas une erreur 401 ou si c'est déjà une tentative de refresh qui a échoué
-    if (error.response?.status !== 401 || originalRequest._retry) {
+    // Skip token refresh for /auth/login
+    if (
+      error.response?.status !== 401 ||
+      originalRequest._retry ||
+      originalRequest.url.includes('/auth/login')
+    ) {
       return Promise.reject(error);
     }
     
-    // Si c'est une erreur 401 et que ce n'est pas un retry
     originalRequest._retry = true;
     
-    // Si un refresh est déjà en cours, on met en file d'attente
     if (isRefreshing) {
       return new Promise((resolve, reject) => {
         failedQueue.push({ resolve, reject });
@@ -96,22 +101,16 @@ api.interceptors.response.use(
         throw new Error('No refresh token available');
       }
       
-      // Utiliser l'instance sans intercepteurs pour éviter la boucle
       const response = await refreshTokenApi.post('/auth/refresh-token', { refreshToken });
       const { accessToken, refreshToken: newRefreshToken } = response.data;
       
-      // Mettre à jour les tokens dans le store
       useAuthStore.getState().updateTokens(accessToken, newRefreshToken);
       
-      // Mettre à jour le token dans la requête originale
       originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-      
-      // Traiter la file d'attente avec le nouveau token
       processQueue(null, accessToken);
       
       return api(originalRequest);
     } catch (refreshError) {
-      // En cas d'échec du refresh, déconnecter l'utilisateur
       processQueue(refreshError, null);
       useAuthStore.getState().logout();
       return Promise.reject(refreshError);

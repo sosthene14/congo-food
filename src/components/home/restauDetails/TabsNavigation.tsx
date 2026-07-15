@@ -7,7 +7,6 @@ const TabsNavigation = ({ selectedTab, setSelectedTab }: TabsNavigationProps) =>
   const tabs = [
     { id: "menu", label: "Menu" },
     { id: "about", label: "À propos" },
-    { id: "shared", label: "Options partagées" },
     { id: "reviews", label: "Commentaires" },
   ];
 

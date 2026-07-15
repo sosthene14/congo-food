@@ -3,12 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { Check, Home, ChevronLeft, ChevronRight } from "lucide-react";
 import useUser from "../hooks/useUser";
 import useAuthStore, { User } from "../store/authStore";
-import { TimePicker, message } from "antd";
+import { TimePicker } from "antd";
 import dayjs from "dayjs";
 import { RestauDashBoard } from "../components/restaurantDashBoard/RestauDashBoard";
 import { fileToBase64 } from "../types/lib";
 import { Restaurant } from "../store/useRestaurantStore";
 import imageCompression from "browser-image-compression";
+import toast from "react-hot-toast";
 
 
 
@@ -124,7 +125,7 @@ export default function Dashboard() {
         }
       } catch (error) {
         console.error("Error fetching user data:", error);
-        message.error("Erreur lors de la vérification des données utilisateur.");
+        toast.error("Erreur lors de la vérification des données utilisateur.");
       } finally {
         setIsCheckingUser(false);
       }
@@ -155,12 +156,12 @@ export default function Dashboard() {
 
     const validTypes = ["image/png", "image/jpeg", "image/jpg"];
     if (!validTypes.includes(file.type)) {
-      message.error("Veuillez sélectionner une image au format PNG, JPEG ou JPG.");
+      toast.error("Veuillez sélectionner une image au format PNG, JPEG ou JPG.");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      message.error("L'image ne doit pas dépasser 5 Mo.");
+      toast.error("L'image ne doit pas dépasser 5 Mo.");
       return;
     }
 
@@ -178,7 +179,7 @@ export default function Dashboard() {
       const base64String = await fileToBase64(compressedFile);
 
       if (!isValidBase64(base64String)) {
-        message.error("L'image compressée n'est pas valide.");
+        toast.error("L'image compressée n'est pas valide.");
         return;
       }
 
@@ -188,7 +189,7 @@ export default function Dashboard() {
       }));
     } catch (error) {
       console.error("Error compressing or converting image:", error);
-      message.error("Une erreur est survenue lors du traitement de l'image.");
+      toast.error("Une erreur est survenue lors du traitement de l'image.");
     }
   };
 
@@ -205,12 +206,12 @@ export default function Dashboard() {
 
     const validTypes = ["image/png", "image/jpeg", "image/jpg"];
     if (!validTypes.includes(file.type)) {
-      message.error("Veuillez sélectionner une image au format PNG, JPEG ou JPG.");
+      toast.error("Veuillez sélectionner une image au format PNG, JPEG ou JPG.");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      message.error("L'image ne doit pas dépasser 5 Mo.");
+      toast.error("L'image ne doit pas dépasser 5 Mo.");
       return;
     }
 
@@ -228,7 +229,7 @@ export default function Dashboard() {
       const base64String = await fileToBase64(compressedFile);
 
       if (!isValidBase64(base64String)) {
-        message.error("L'image compressée n'est pas valide.");
+        toast.error("L'image compressée n'est pas valide.");
         return;
       }
 
@@ -238,7 +239,7 @@ export default function Dashboard() {
       }));
     } catch (error) {
       console.error("Error compressing or converting image:", error);
-      message.error("Une erreur est survenue lors du traitement de l'image.");
+      toast.error("Une erreur est survenue lors du traitement de l'image.");
     }
   };
 
@@ -348,7 +349,7 @@ export default function Dashboard() {
         },
       };
     });
-    message.success("Horaires du lundi appliqués à tous les jours");
+    toast.success("Horaires du lundi appliqués à tous les jours");
   };
 
   // Function to get current location
@@ -371,7 +372,7 @@ export default function Dashboard() {
         (error: GeolocationPositionError) => {
           setLocationError("Impossible d'obtenir votre position. Veuillez vérifier vos paramètres de localisation.");
           setLoading(false);
-          console.error("Geolocation error:", error.message);
+          console.error("Geolocation error:", error.toast);
         }
       );
     } else {
@@ -442,7 +443,7 @@ export default function Dashboard() {
     e.preventDefault();
   
     if (currentStep !== 6 || !user) {
-      message.error("Utilisateur non authentifié ou étape invalide.");
+      toast.error("Utilisateur non authentifié ou étape invalide.");
       return;
     }
   
@@ -463,15 +464,15 @@ export default function Dashboard() {
       const res = await updateUser(user.id, data as User);
       if (res) {
         setSuccess(true);
-        message.success("Restaurant ajouté avec succès!");
-        window.location.reload()
-        
+        setTimeout(() => {
+          window.location.reload()
+        }, 1500);
       } else {
         setSuccess(false);
-        message.error("Erreur lors de l'enregistrement du restaurant.");
+        toast.error("Erreur lors de l'enregistrement du restaurant.");
       }
     } catch (error) {
-      message.error("Une erreur est survenue. Veuillez réessayer.");
+      toast.error("Une erreur est survenue. Veuillez réessayer.");
       console.error("Error during submission:", error);
     }
     setLoading(false);
@@ -498,7 +499,7 @@ export default function Dashboard() {
         >
           <path d="M12.378 1.602a.75.75 0 00-.756 0L3 6.632l9 5.25 9-5.25-8.622-5.03zM21.75 7.93l-9 5.25v9l8.628-5.032a.75.75 0 00.372-.648V7.93zM11.25 22.18v-9l-9-5.25v8.57a.75.75 0 00.372.648l8.628 5.033z" />
         </svg>
-        FoodMarket
+        <img ></img>
       </div>
     </div>
   );
@@ -525,7 +526,7 @@ export default function Dashboard() {
                 if (validateStep(1)) {
                   nextStep();
                 } else {
-                  message.error("Veuillez remplir le nom du restaurant.");
+                  toast.error("Veuillez remplir le nom du restaurant.");
                 }
               }
             }}
@@ -560,7 +561,7 @@ export default function Dashboard() {
                 if (validateStep(2)) {
                   nextStep();
                 } else {
-                  message.error("Veuillez remplir l'adresse et la ville.");
+                  toast.error("Veuillez remplir l'adresse et la ville.");
                 }
               }
             }}
@@ -585,7 +586,7 @@ export default function Dashboard() {
                 if (validateStep(2)) {
                   nextStep();
                 } else {
-                  message.error("Veuillez remplir l'adresse et la ville.");
+                  toast.error("Veuillez remplir l'adresse et la ville.");
                 }
               }
             }}
@@ -643,7 +644,7 @@ export default function Dashboard() {
               if (validateStep(3)) {
                 nextStep();
               } else {
-                message.error("Veuillez remplir le numéro de téléphone.");
+                toast.error("Veuillez remplir le numéro de téléphone.");
               }
             }
           }}
@@ -684,7 +685,7 @@ export default function Dashboard() {
                 className="max-w-xs rounded-md"
                 onError={(e) => {
                   e.currentTarget.style.display = "none";
-                  message.error("Impossible de prévisualiser le logo.");
+                  toast.error("Impossible de prévisualiser le logo.");
                 }}
               />
             </div>
@@ -713,7 +714,7 @@ export default function Dashboard() {
                 className="max-w-xs rounded-md"
                 onError={(e) => {
                   e.currentTarget.style.display = "none";
-                  message.error("Impossible de prévisualiser l'image.");
+                  toast.error("Impossible de prévisualiser l'image.");
                 }}
               />
             </div>
@@ -880,7 +881,7 @@ export default function Dashboard() {
               className="mt-2 max-w-xs rounded-md"
               onError={(e) => {
                 e.currentTarget.style.display = "none";
-                message.error("Impossible de charger le logo.");
+                toast.error("Impossible de charger le logo.");
               }}
             />
           )}
@@ -895,7 +896,7 @@ export default function Dashboard() {
               className="mt-2 max-w-xs rounded-md"
               onError={(e) => {
                 e.currentTarget.style.display = "none";
-                message.error("Impossible de charger l'image de l'entreprise.");
+                toast.error("Impossible de charger l'image de l'entreprise.");
               }}
             />
           )}
@@ -994,7 +995,7 @@ export default function Dashboard() {
     return <RestauDashBoard />;
   }
 
-  // Success message
+  // Success toast
   if (success) {
     return (
       <div

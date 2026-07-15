@@ -16,6 +16,7 @@ export const useRestaurant = () => {
 
     const {setRestaurants} = useRestaurantStore()
     const {setAllDishes} = useAllDishStore()
+    const {setOpenDeliveryPrice} = useRestaurantStore()
 
     const fetchAllDishes = async () => {
         setIsLoading(true);
@@ -71,6 +72,34 @@ export const useRestaurant = () => {
         }
       };
 
+      const fetchRestaurantOpenDeliveryPrices = async (id: string) => {
+        setIsLoading(true);
+        setError(null);
+        try {
+          const response = await fetch(API_URL+`/restaurants/delivery-prices/${id}`, {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' },
+          });
+          if (!response.ok) {
+            throw new Error('Échec de la récupération des prix de livraison');
+          }
+          const data: ApiResponse<Restaurant> = await response.json();
+          if (data.success) {
+            console.log(data.data)
+            setOpenDeliveryPrice(data.data as any); // Sauvegarder dans le store
+            return data.data;
+          } else {
+            throw new Error('Aucun prix de livraison trouve');
+          }
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Erreur inconnue';
+          setError(message);
+          return [];
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
       return {
-        fetchRestaurants,isLoading, error,fetchAllDishes}
+        fetchRestaurants,isLoading, error,fetchAllDishes,fetchRestaurantOpenDeliveryPrices}
 }

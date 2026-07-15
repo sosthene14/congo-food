@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ChevronUp, ChevronDown, Clock, Award } from "lucide-react";
-import { CartItem } from "./RestaurantsDetails";
 import { Dish } from "../../../types/dish";
 import PriceSelectorModal from "./PriceSelectorModal";
 import { Modal } from "antd";
-import { toast } from "react-toastify";
+import toast from "react-hot-toast";
+import { CartItem } from "../../../hooks/useOrder";
 
 interface DishCardProps {
   dish: Dish;
@@ -48,7 +48,7 @@ const DishCard = ({ dish, cart, setCart }: DishCardProps) => {
     } else {
       setCart([
         ...cart,
-        { ...dish, quantity, customizations: { ...selectedCustomizations }, selectedPrice },
+        { ...dish, quantity, customizations: { ...selectedCustomizations }, selectedPrice } as unknown as CartItem,
       ]);
     }
     toast.success("Ajouté avec succès");
@@ -78,7 +78,7 @@ const DishCard = ({ dish, cart, setCart }: DishCardProps) => {
               <h3 className="text-xl font-bold text-gray-800">{dish?.name}</h3>
               
               <div className="flex flex-wrap gap-2 mt-2">
-                {dish?.certifications?.length > 0 && 
+                {dish?.certifications && dish?.certifications?.length > 0 && 
                   dish.certifications.map((cert) => (
                     <span
                       key={cert}
@@ -101,16 +101,16 @@ const DishCard = ({ dish, cart, setCart }: DishCardProps) => {
             </div>
             <div className="flex flex-col items-end">
               <div className="text-xl font-bold text-orange-500">
-                {dish?.multiPrice?.length > 0
-                  ? `${dish.multiPrice[0]?.price?.toFixed(2)}XAF - ${dish.multiPrice[
+                {dish?.multiPrice && dish?.multiPrice?.length > 0
+                  ? `${dish.multiPrice[0]?.price?.toFixed(2)}XOF - ${dish.multiPrice[
                       dish.multiPrice.length - 1
-                    ]?.price?.toFixed(2)}XAF`
-                  : `${dish?.price?.toFixed(2)}XAF`}
+                    ]?.price?.toFixed(2)}XOF`
+                  : `${dish?.price?.toFixed(2)}XOF`}
               </div>
             </div>
           </div>
           
-          {dish?.customizationOptions?.length > 0 && (
+          {dish?.customizationOptions && dish?.customizationOptions?.length > 0 && (
             <div className="mt-4">
               <button
                 className="flex items-center text-sm font-medium text-orange-600 hover:text-orange-700 transition-colors"
@@ -142,7 +142,7 @@ const DishCard = ({ dish, cart, setCart }: DishCardProps) => {
                             }`}
                             onClick={() => handleCustomizationChange(option.id, choice.id)}
                           >
-                            {choice?.name} {choice?.price ? `(+${choice.price.toFixed(2)}XAF)` : ""}
+                            {choice?.name} {choice?.price ? `(+${choice.price.toFixed(2)}XOF)` : ""}
                           </button>
                         ))}
                       </div>

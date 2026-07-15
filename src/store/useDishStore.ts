@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import api from '../services/api';
 import type { Dish } from '../types/dish';
-import { toast } from 'react-toastify';
+import toast from 'react-hot-toast';
 
 interface DishState {
     dishes: Dish[];
@@ -122,7 +122,6 @@ export const useDishStore = create<DishState>((set) => ({
               errorMessage = err.message;
             }
           
-            console.error('Erreur API:', err.response?.data);
             toast.error(errorMessage); // Affiche tous les messages dans une alerte/toast
             set({ error: errorMessage, loading: false });
           

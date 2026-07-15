@@ -3,12 +3,12 @@ import GeneralForm from "./GeneralForm";
 import MapView from "./MapView";
 import HoursForm from "./HoursForm";
 import SummaryCard from "./SummaryCard";
-import Header from "./Header";
 import Notification from "./Notification";
 import { Restaurant } from "../../../store/useRestaurantStore";
 import useAuthStore, { User } from "../../../store/authStore";
 import useUser from "../../../hooks/useUser";
 import { Loader2 } from "lucide-react";
+import RestaurantHeader from "../../home/restauDetails/RestaurantHeader";
 
 export interface NotificationType {
   type: "success" | "error";
@@ -101,14 +101,7 @@ export default function RestaurantManagement({ activeTab }: { activeTab: "genera
     }
   };
 
-
-  // Changer l'état d'ouverture
-  const toggleOpenStatus = () => {
-    setRestaurant((prev) => ({
-      ...prev,
-      isOpen: !prev?.isOpen,
-    } as Restaurant));
-  };
+ 
 
   // Sauvegarder les modifications
  const handleSave = async () => {
@@ -132,7 +125,7 @@ export default function RestaurantManagement({ activeTab }: { activeTab: "genera
   return (
     <div className="min-h-screen bg-gray-100 flex">
       <main className="flex-1 p-8">
-        <Header restaurant={restaurant} toggleOpenStatus={toggleOpenStatus} />
+        <RestaurantHeader restaurant={restaurant} />
         <Notification notification={notification} setNotification={setNotification} />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
@@ -154,7 +147,6 @@ export default function RestaurantManagement({ activeTab }: { activeTab: "genera
               <HoursForm
                 restaurant={restaurant}
                 // resetHours={() => {}}
-                onSave={handleSave}
               />
             )}
           </div>

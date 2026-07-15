@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Modal, Badge, Divider, Spin, message } from 'antd';
+import { Modal, Badge, Divider, message } from 'antd';
 import { Clock, Phone, DollarSign, Truck, User, Utensils } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale/fr';
@@ -55,14 +55,14 @@ const PendingOrdersModalDash: React.FC<PendingOrdersModalProps> = ({
 
   // Translate status to French
   const translateStatus = (status: OrderStatus): string => {
-    const translations: Record<OrderStatus, string> = {
+    const translations = {
       pending: 'En attente',
       confirmed: 'Confirmée',
       preparing: 'En préparation',
       delivered: 'Livrée',
       cancelled: 'Annulée',
     };
-    return translations[status] || status;
+    return translations[status as keyof typeof translations] || status;
   };
 
   // Translate delivery mode to French
@@ -73,7 +73,7 @@ const PendingOrdersModalDash: React.FC<PendingOrdersModalProps> = ({
   // Map order for OrderDetailsModal
   const mapOrder = (order: Order): Order => ({
     ...order,
-    clientId: order.userId || order.phoneNumber || 'Invité',
+    clientId: order.customerName || order.phoneNumber || 'Invité',
     total: order.totalPrice,
     items: order.cart.map((item) => ({
       dishId: item.id,
@@ -86,7 +86,8 @@ const PendingOrdersModalDash: React.FC<PendingOrdersModalProps> = ({
       address:
         order.deliveryMode === 'delivery'
           ? `Lat: ${order.deliveryLocation?.latitude}, Lon: ${order.deliveryLocation?.longitude}`
-          : 'Retrait en restaurant',
+          : 'Non renseigné',
+      phoneNumber: order.phoneNumber || 'Non renseigné',
     },
   });
 
@@ -147,7 +148,13 @@ const PendingOrdersModalDash: React.FC<PendingOrdersModalProps> = ({
             Fermer
           </button>,
         ]}
-        bodyStyle={{ maxHeight: '70vh', overflowY: 'auto', padding: '1rem' }}
+        styles={{
+          body: {
+            maxHeight: '70vh',
+            overflowY: 'auto',
+            padding: '1rem',
+          }
+        }}
       >
         {todayPendingOrders.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8">

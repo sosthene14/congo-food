@@ -27,42 +27,22 @@ import useOrders from '../../hooks/useOrder';
 import PendingOrdersModalDash from './orders/PendingOrderDash';
 import { OrdersPage } from './orders/OrdersPage';
 import { AllOrdersPage } from './orders/AllOrder';
+import { UserProfil } from './profil/ChefProfile';
+import { useIngredients } from '../../hooks/useIngredients';
+import { Order } from '../../types/order';
+import { OrderDetailsModal } from './orders/OrderDetailsModal';
 
 // Interfaces alignées avec les données réelles
 interface DeliveryLocation {
   latitude: number;
   longitude: number;
-  _id: string;
-}
-
-interface CartItem {
   id: string;
-  quantity: number;
-  selectedPrice: number;
-  imageUrl?: string;
-  _id: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
-interface Order {
-  _id: string;
-  cart: CartItem[];
-  deliveryLocation: DeliveryLocation;
-  deliveryMode: 'pickup' | 'delivery';
-  totalPrice: number;
-  paymentMethod: 'cash' | 'card' | 'mobile';
-  createAccount: boolean;
-  status: 'pending' | 'confirmed' | 'preparing' | 'delivered' | 'cancelled';
-  userId: string | null;
-  createdAt: string;
-  updatedAt: string;
-  restaurantId: string;
-  phoneNumber: string;
-}
+ 
 
 interface Dish {
-  _id: string;
+  id: string;
   name: string;
   createdAt: string;
   updatedAt: string;
@@ -71,9 +51,10 @@ interface Dish {
 
 interface DashboardContentProps {
   activeSection: string;
+  setActiveSection: (section: string) => void;
 }
 
-export const DashboardContent = ({ activeSection }: DashboardContentProps) => {
+export const DashboardContent = ({ activeSection, setActiveSection }: DashboardContentProps) => {
   const [sorting, setSorting] = useState<ColumnSort[]>([]);
   const [isDishesModalOpen, setIsDishesModalOpen] = useState(false);
   const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
@@ -185,7 +166,7 @@ export const DashboardContent = ({ activeSection }: DashboardContentProps) => {
 
   const columns = useMemo(
     () => [
-      columnHelper.accessor('userId', {
+      columnHelper.accessor('customerName', {
         header: 'Client',
         cell: (info) => (
           <div className="flex items-center">
@@ -252,7 +233,7 @@ export const DashboardContent = ({ activeSection }: DashboardContentProps) => {
         order.status === 'confirmed'
       )
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .slice(0, 5);
+      .slice(0, 10);
   }, [orders]);
 
   // Configuration de la table
@@ -264,8 +245,12 @@ export const DashboardContent = ({ activeSection }: DashboardContentProps) => {
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: 5 } },
+    initialState: { pagination: { pageSize: 10 } },
   });
+
+    const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+
 
   return (
     <motion.main
@@ -274,6 +259,20 @@ export const DashboardContent = ({ activeSection }: DashboardContentProps) => {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
     >
+       <OrderDetailsModal
+              isOpen={isDetailsModalOpen}
+              onClose={() => {
+                setIsDetailsModalOpen(false);
+                setSelectedOrder(null);
+              }}
+              order={selectedOrder as Order}
+              dishes={dishes}
+              onEdit={() => {
+                setIsDetailsModalOpen(false);
+              }}
+              onStatusChange={()=>{}}
+              deliveryPersons={[]}
+            />
       <AnimatePresence mode="wait">
         {activeSection === 'dashboard' && (
           <motion.div
@@ -311,8 +310,9 @@ export const DashboardContent = ({ activeSection }: DashboardContentProps) => {
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.3, duration: 0.3 }}
             >
-              <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-                <h3 className="text-xl font-bold">Commandes récentes</h3>
+              <div className="px-6 py-4 border-b flex border-gray-200 flex justify-between items-center">
+                <h3 className="text-xl font-bold">Commandes récentes  </h3>
+                <button onClick={()=>setActiveSection('orders/management')} className='text-orange-500 cursor-pointer bg-white border border-orange-500 hover:bg-orange-500 hover:text-white font-bold py-2 px-4 rounded'>Voir toutes</button>
               </div>
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
@@ -338,7 +338,10 @@ export const DashboardContent = ({ activeSection }: DashboardContentProps) => {
                     {table.getRowModel().rows.map((row) => (
                       <tr key={row.id} className="hover:bg-gray-50 transition-colors">
                         {row.getVisibleCells().map((cell) => (
-                          <td key={cell.id} className="px-6 py-3 whitespace-nowrap text-sm">
+                          <td onClick={() => {
+                            setIsDetailsModalOpen(true);
+                            setSelectedOrder(cell.row.original);
+                          }} key={cell.id} className="px-6 py-3 whitespace-nowrap text-sm">
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </td>
                         ))}
@@ -388,6 +391,7 @@ export const DashboardContent = ({ activeSection }: DashboardContentProps) => {
         {activeSection === 'restaurants/hours' && <RestaurantManagement activeTab="hours" key="hours" />}
         {activeSection === 'orders/management' && <OrdersPage key="management" />}
          {activeSection === 'orders/general' && <AllOrdersPage key="general" />}
+          {activeSection === 'profil' && <UserProfil key="profil" />}
         
       </AnimatePresence>
 

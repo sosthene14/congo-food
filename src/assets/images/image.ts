@@ -10,6 +10,9 @@ import local from "./localcategorie.webp"
 import grillade from "./grilladecategorie.webp"
 import salade from "./saladecategorie.webp"
 import african from "./africancategorie.webp"
+import foodRegister from "./food.webp"
+import foodloginres from "./foodloginres.webp"
+import congocities from "./congocities.json"
 export const images = [
     {
         id: 1,
@@ -42,4 +45,4 @@ export const images = [
 ];
 export default images;
 export { logo };
-export { pizza,sushi,burger,local,grillade,salade,african };
+export { pizza,sushi,burger,local,grillade,salade,african,foodRegister,foodloginres,congocities };

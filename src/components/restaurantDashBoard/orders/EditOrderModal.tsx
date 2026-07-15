@@ -22,7 +22,7 @@ export const EditOrderModal = ({ isOpen, onClose, order }: IEditModal) => {
   useEffect(() => {
     if (order) {
       setCustomerName("order.clientId");
-      setItems(order.cart);
+      setItems(order.cart as unknown as OrderItem[]);
       setReason(''); // Reset reason on order change
     }
   }, [order]);
@@ -90,13 +90,7 @@ export const EditOrderModal = ({ isOpen, onClose, order }: IEditModal) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (customerName.trim() && items.length > 0 && reason.trim()) {
-      const modificationEntry = {
-        modifiedAt: new Date(),
-        modifiedBy: user?.id || 'admin',
-        previousItems: JSON.parse(JSON.stringify(order.items)), 
-        reason: reason.trim(),
-      };
-
+   
     //   updateOrder(order.id, {
     //     ...order,
     //     clientId: customerName,

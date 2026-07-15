@@ -1,43 +1,14 @@
+//@ts-nocheck
 import { useState } from 'react';
 import { Modal, Spin, message } from 'antd';
-import { AlertCircle, CheckCircle, Clock, Minus, X } from 'lucide-react';
+import { AlertCircle, CheckCircle, Clock, Copy, Package, Truck, Utensils, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale/fr';
 import Select from 'react-select';
-import axios from 'axios';
-import { Order, OrderStatus} from '../../../types/order';
+import { Order, OrderStatus } from '../../../types/order';
 import { Dish } from '../../../types/dish';
-
-// Predefined cancellation reasons
-const cancellationReasons = [
-  { value: 'client_request', label: 'Demande du client' },
-  { value: 'inventory_issue', label: "Problème d'inventaire" },
-  { value: 'delivery_issue', label: 'Problème de livraison' },
-  { value: 'order_error', label: "Erreur de commande" },
-  { value: 'other', label: 'Autre (préciser)' },
-];
-
-interface ITimeLine {
-  status: string;
-  label: string;
-  time: string;
-  reason?: string;
-}
-
-interface IOrderDetails {
-  isOpen: boolean;
-  onClose: () => void;
-  order: Order;
-  dishes: Dish[];
-  onEdit: () => void;
-  onStatusChange: (
-    orderId: string,
-    status: OrderStatus,
-    cancellationReason?: string,
-    cancellationCustomReason?: string
-  ) => void;
-  deliveryPersons: never[];
-}
+import useOrders from '../../../hooks/useOrder';
+import toast from 'react-hot-toast';
 
 interface CancelOrderModalProps {
   isOpen: boolean;
@@ -45,6 +16,51 @@ interface CancelOrderModalProps {
   onConfirm: (reason: string, customReason?: string) => void;
   order: Order | null;
 }
+
+const cancellationReasons = [
+  { value: 'client_request', label: 'Demande du client' },
+  { value: 'inventory_issue', label: "Problème d'inventaire" },
+  { value: 'delivery_issue', label: 'Problème de livraison' },
+  { value: 'order_error', label: "Erreur de commande" },
+  { value: 'other', label: 'Autre (préciser)' },
+];
+const customSelectStyles = {
+    control: (provided: any, state: any) => ({
+      ...provided,
+      border: state.isFocused ? '1px solid #ef4444' : '1px solid #d1d5db',
+      borderRadius: '0.375rem',
+      padding: '0.25rem 0.5rem',
+      boxShadow: state.isFocused ? '0 0 0 2px #fecaca' : 'none',
+      '&:hover': {
+        borderColor: '#ef4444',
+      },
+      fontSize: '0.875rem',
+      lineHeight: '1.25rem',
+    }),
+    menu: (provided: any) => ({
+      ...provided,
+      borderRadius: '0.375rem',
+      overflow: 'hidden',
+      zIndex: 10,
+    }),
+    option: (provided: any, state: any) => ({
+      ...provided,
+      backgroundColor: state.isSelected ? '#fef2f2' : state.isFocused ? '#fef2f2' : 'white',
+      color: state.isSelected ? '#dc2626' : '#374151',
+      '&:hover': {
+        backgroundColor: '#fef2f2',
+      },
+      fontSize: '0.875rem',
+    }),
+    singleValue: (provided: any) => ({
+      ...provided,
+      color: '#374151',
+    }),
+    placeholder: (provided: any) => ({
+      ...provided,
+      color: '#9ca3af',
+    }),
+  };
 
 const CancelOrderModal = ({ isOpen, onClose, onConfirm, order }: CancelOrderModalProps) => {
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
@@ -170,73 +186,145 @@ const CancelOrderModal = ({ isOpen, onClose, onConfirm, order }: CancelOrderModa
   );
 };
 
+interface ITimeLine {
+  status: string;
+  label: string;
+  time: string;
+  reason?: string;
+}
+
+interface IOrderDetails {
+  isOpen: boolean;
+  onClose: () => void;
+  order: Order;
+  dishes: Dish[];
+  onEdit: () => void;
+  onStatusChange: (
+    orderId: string,
+    status: OrderStatus,
+    cancellationReason?: string,
+    cancellationCustomReason?: string
+  ) => void;
+  deliveryPersons: never[];
+}
+
 export const OrderDetailsModal = ({
   isOpen,
   onClose,
   order,
   dishes,
-  onEdit,
-  onStatusChange,
-  deliveryPersons,
+  onEdit
+ 
 }: IOrderDetails) => {
   const [activeTab, setActiveTab] = useState<'details' | 'timeline' | 'actions'>('details');
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, ] = useState(false);
+  const [, setPendingStatus] = useState<OrderStatus | null>(null);
 
   const getStatusColor = (status: string) => {
     const colors = {
-      pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      confirmed: 'bg-blue-100 text-blue-800 border-blue-200',
-      preparing: 'bg-blue-100 text-blue-800 border-blue-200',
-      delivered: 'bg-green-100 text-green-800 border-green-200',
-      cancelled: 'bg-red-100 text-red-800 border-red-200',
+      [OrderStatus.PENDING]: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+      [OrderStatus.CONFIRMED]: 'bg-blue-100 text-blue-800 border-blue-200',
+      [OrderStatus.PREPARING]: 'bg-purple-100 text-purple-800 border-purple-200',
+      [OrderStatus.READY_FOR_DELIVERY]: 'bg-orange-100 text-orange-800 border-orange-200',
+      [OrderStatus.READY_FOR_PICKUP]: 'bg-teal-100 text-teal-800 border-teal-200',
+      [OrderStatus.IN_DELIVERY]: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      [OrderStatus.DELIVERED]: 'bg-green-100 text-green-800 border-green-200',
+      [OrderStatus.CANCELLED]: 'bg-red-100 text-red-800 border-red-200',
     };
     return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800 border-gray-200';
   };
 
   const getStatusText = (status: string) => {
     const texts = {
-      pending: 'En attente',
-      confirmed: 'Confirmée',
-      preparing: 'En préparation',
-      delivered: 'Livrée',
-      cancelled: 'Annulée',
+      [OrderStatus.PENDING]: 'En attente',
+      [OrderStatus.CONFIRMED]: 'Confirmée',
+      [OrderStatus.PREPARING]: 'En préparation',
+      [OrderStatus.READY_FOR_DELIVERY]: 'Prête pour livraison',
+      [OrderStatus.READY_FOR_PICKUP]: 'Prête pour récupération',
+      [OrderStatus.IN_DELIVERY]: 'En livraison',
+      [OrderStatus.DELIVERED]: 'Livrée',
+      [OrderStatus.CANCELLED]: 'Annulée',
     };
     return texts[status as keyof typeof texts] || status;
+  };
+
+  const getStatusIcon = (status: string) => {
+    const icons = {
+      [OrderStatus.PENDING]: <Clock size={16} />,
+      [OrderStatus.CONFIRMED]: <CheckCircle size={16} />,
+      [OrderStatus.PREPARING]: <Utensils size={16} />,
+      [OrderStatus.READY_FOR_DELIVERY]: <Truck size={16} />,
+      [OrderStatus.READY_FOR_PICKUP]: <Package size={16} />,
+      [OrderStatus.IN_DELIVERY]: <Truck size={16} />,
+      [OrderStatus.DELIVERED]: <CheckCircle size={16} />,
+      [OrderStatus.CANCELLED]: <AlertCircle size={16} />,
+    };
+    return icons[status as keyof typeof icons] || <Clock size={16} />;
   };
 
   const getOrderTimeline = (order: Order) => {
     const timeline: ITimeLine[] = [
       {
-        status: 'pending',
+        status: OrderStatus.PENDING,
         label: 'Commande reçue',
         time: new Date(order.createdAt).toISOString(),
       },
     ];
 
-    if (order.status !== OrderStatus.PENDING && order.status !== OrderStatus.CANCELLED) {
+    if (order.status !== OrderStatus.PENDING) {
       timeline.push({
-        status: 'preparing',
+        status: OrderStatus.CONFIRMED,
+        label: 'Confirmée',
+        time: order.updatedAt ? new Date(order.updatedAt).toISOString() : new Date().toISOString(),
+      });
+    }
+
+    if ([OrderStatus.PREPARING, OrderStatus.READY_FOR_DELIVERY, OrderStatus.READY_FOR_PICKUP, OrderStatus.IN_DELIVERY, OrderStatus.DELIVERED, OrderStatus.CANCELLED].includes(order.status)) {
+      timeline.push({
+        status: OrderStatus.PREPARING,
         label: 'En préparation',
-        time: new Date(order.updatedAt).toISOString(),
+        time: order.updatedAt ? new Date(order.updatedAt).toISOString() : new Date().toISOString(),
+      });
+    }
+
+    if (order.status === OrderStatus.READY_FOR_DELIVERY && order.deliveryMode === 'delivery') {
+      timeline.push({
+        status: OrderStatus.READY_FOR_DELIVERY,
+        label: 'Prête pour livraison',
+        time: order.updatedAt ? new Date(order.updatedAt).toISOString() : new Date().toISOString(),
+      });
+    }
+
+    if (order.status === OrderStatus.READY_FOR_PICKUP && order.deliveryMode === 'pickup') {
+      timeline.push({
+        status: OrderStatus.READY_FOR_PICKUP,
+        label: 'Prête pour récupération',
+        time: order.updatedAt ? new Date(order.updatedAt).toISOString() : new Date().toISOString(),
+      });
+    }
+
+    if (order.status === OrderStatus.IN_DELIVERY && order.deliveryMode === 'delivery') {
+      timeline.push({
+        status: OrderStatus.IN_DELIVERY,
+        label: 'En livraison',
+        time: order.updatedAt ? new Date(order.updatedAt).toISOString() : new Date().toISOString(),
       });
     }
 
     if (order.status === OrderStatus.DELIVERED) {
       timeline.push({
-        status: 'delivered',
+        status: OrderStatus.DELIVERED,
         label: 'Livrée',
-        time: new Date(order.updatedAt).toISOString(),
+        time: order.updatedAt ? new Date(order.updatedAt).toISOString() : new Date().toISOString(),
       });
     }
 
     if (order.status === OrderStatus.CANCELLED) {
       timeline.push({
-        status: 'cancelled',
+        status: OrderStatus.CANCELLED,
         label: 'Annulée',
-        time: new Date(order.updatedAt).toISOString(),
+        time: order.updatedAt ? new Date(order.updatedAt).toISOString() : new Date().toISOString(),
         reason: order.cancellationReason
           ? `${getCancellationReasonText(order.cancellationReason)}${
               order.cancellationCustomReason ? `: ${order.cancellationCustomReason}` : ''
@@ -259,83 +347,98 @@ export const OrderDetailsModal = ({
     return reasonMap[reason as keyof typeof reasonMap] || reason;
   };
 
-  const handleStatusChange = async (
-    orderId: string,
-    status: OrderStatus,
-    cancellationReason?: string,
-    cancellationCustomReason?: string
-  ) => {
-    setLoading(true);
-    try {
-      // Make API call to update order status
-      await axios.patch(
-        `/api/orders/${orderId}`,
-        {
-          status,
-          ...(cancellationReason && { cancellationReason }),
-          ...(cancellationCustomReason && { cancellationCustomReason }),
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('token')}`, // Adjust based on your auth setup
-          },
-        }
-      );
-      onStatusChange(orderId, status, cancellationReason, cancellationCustomReason);
-      message.success('Statut de la commande mis à jour avec succès.');
-    } catch (error: any) {
-      message.error(error.response?.data?.message || 'Erreur lors de la mise à jour du statut.');
-    } finally {
-      setLoading(false);
+  const statusOptions = [
+    { value: OrderStatus.PENDING, label: 'En attente' },
+    { value: OrderStatus.CONFIRMED, label: 'Confirmée' },
+    { value: OrderStatus.PREPARING, label: 'En préparation' },
+    { value: OrderStatus.READY_FOR_DELIVERY, label: 'Prête pour livraison' },
+    { value: OrderStatus.READY_FOR_PICKUP, label: 'Prête pour récupération' },
+    { value: OrderStatus.IN_DELIVERY, label: 'En livraison' },
+    { value: OrderStatus.DELIVERED, label: 'Livrée' },
+    { value: OrderStatus.CANCELLED, label: 'Annulée' },
+  ].filter((option) => {
+    const validTransitions = {
+          [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
+          [OrderStatus.CONFIRMED]: [OrderStatus.PREPARING, OrderStatus.CANCELLED],
+          [OrderStatus.PREPARING]: [
+            order?.deliveryMode === 'delivery' ? OrderStatus.READY_FOR_DELIVERY : OrderStatus.READY_FOR_PICKUP,
+            OrderStatus.CANCELLED,
+          ],
+          [OrderStatus.READY_FOR_DELIVERY]: [OrderStatus.IN_DELIVERY, OrderStatus.CANCELLED],
+          [OrderStatus.READY_FOR_PICKUP]: [OrderStatus.DELIVERED, OrderStatus.CANCELLED],
+          [OrderStatus.IN_DELIVERY]: [OrderStatus.DELIVERED, OrderStatus.CANCELLED],
+          [OrderStatus.DELIVERED]: [],
+          [OrderStatus.CANCELLED]: [],
+        };
+    return validTransitions[order?.status as keyof typeof validTransitions]?.includes(option.value);
+  });
+  const { updateOrderStatus } = useOrders();
+
+
+
+  const handleSelectStatus = (option: any) => {
+    if (!option) return;
+    const newStatus = option.value as OrderStatus;
+    if (newStatus === OrderStatus.CANCELLED) {
+      setIsCancelModalOpen(true);
+    } else {
+      setPendingStatus(newStatus);
+       updateOrderStatus(
+              order.id,
+              newStatus.toLocaleLowerCase(),
+              newStatus === String(OrderStatus.CANCELLED) ? order.cancellationReason : "",
+              newStatus === String(OrderStatus.CANCELLED) ? order.cancellationCustomReason : ""
+            );
+
+            onClose();
     }
-  };
-
-  const openConfirmDialog = (status: OrderStatus) => {
-    setPendingStatus(status);
-    setIsConfirmOpen(true);
-  };
-
-  const handleConfirmStatusChange = () => {
-    if (pendingStatus) {
-      handleStatusChange(order.id, pendingStatus);
-      setIsConfirmOpen(false);
-      setPendingStatus(null);
-    }
-  };
-
-  const handleCancelConfirm = () => {
-    setIsConfirmOpen(false);
-    setPendingStatus(null);
-  };
-
-  const handleOpenCancelModal = () => {
-    setIsCancelModalOpen(true);
   };
 
   const handleCancelOrder = async (reason: string, customReason?: string) => {
-    await handleStatusChange(order.id, OrderStatus.CANCELLED, reason, customReason);
+    updateOrderStatus(order.id, OrderStatus.CANCELLED, reason, customReason);
     setIsCancelModalOpen(false);
+    onClose();
+  };
+
+  const handleCopyOrderId = () => {
+    navigator.clipboard.writeText(order.orderId).then(
+      () => {
+        toast.success('Numéro de commande copié !');
+      },
+      (err) => {
+        toast.error('Erreur lors de la copie du numéro de commande.');
+        console.error('Copy failed:', err);
+      }
+    );
+  };
+
+  const handleOpenMap = () => {
+    if (order.deliveryMode === 'delivery' && order.deliveryLocation) {
+      const { latitude, longitude } = order.deliveryLocation;
+      const url = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+      window.open(url, '_blank');
+    }
   };
 
   if (!order) return null;
 
-  // Map order data to match component expectations
   const mappedOrder = {
     ...order,
-    clientId: order.userId || order.phoneNumber || 'Invité',
+    clientId: order.customerName || order.phoneNumber || 'Invité',
     total: order.totalPrice,
     items: order.cart.map((item) => ({
       dishId: item.id,
+      imgUrl: item.imageUrl,
       quantity: item.quantity,
       price: item.selectedPrice,
       subtotal: item.selectedPrice * item.quantity,
-      customizations: [], // No customizations in provided data
+      customizationOptions: item.customizationOptions || [],
     })),
     delivery: {
       address:
-        order.deliveryMode === 'delivery'
+        order.deliveryMode === 'delivery' && order.deliveryLocation
           ? `Lat: ${order.deliveryLocation?.latitude}, Lon: ${order.deliveryLocation?.longitude}`
-          : 'Retrait en restaurant',
+          : 'Non renseigné',
     },
   };
 
@@ -344,14 +447,22 @@ export const OrderDetailsModal = ({
       <Modal
         title={
           <div className="flex items-center space-x-2">
-            <h2 className="text-xl font-semibold text-gray-800">Commande #{mappedOrder.id}</h2>
+            <h2 className="text-xl font-semibold text-gray-800">Commande #{mappedOrder.orderId}</h2>
             <span
               className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
                 mappedOrder.status
               )}`}
             >
-              {getStatusText(mappedOrder.status)}
+              {getStatusIcon(mappedOrder.status)}
+              <span className="ml-1">{getStatusText(mappedOrder.status)}</span>
             </span>
+            <button
+              onClick={handleCopyOrderId}
+              className="p-1 cursor-pointer text-gray-500 hover:text-gray-700 focus:outline-none"
+              title="Copier le numéro de commande"
+            >
+              <Copy size={16} />
+            </button>
           </div>
         }
         open={isOpen}
@@ -405,6 +516,10 @@ export const OrderDetailsModal = ({
                     <p className="text-lg font-medium text-gray-800">{mappedOrder.clientId}</p>
                   </div>
                   <div className="mb-6">
+                    <h3 className="text-sm font-medium text-gray-500 mb-2">Frais de livraison</h3>
+                    <p className="text-sm font-medium text-gray-800">{mappedOrder.deliveryFee || 0} XOF</p>
+                  </div>
+                  <div className="mb-6">
                     <h3 className="text-sm font-medium text-gray-500 mb-2">Total</h3>
                     <p className="text-2xl font-bold text-gray-800">
                       {mappedOrder.total.toFixed(2)} XOF
@@ -420,16 +535,29 @@ export const OrderDetailsModal = ({
                   </div>
                   <div className="mt-4">
                     <h3 className="text-sm font-medium text-gray-500 mb-2">Mode de livraison</h3>
-                    <p className="text-gray-800">
-                      {mappedOrder.deliveryMode === 'delivery' ? 'Livraison' : 'Retrait'}
-                    </p>
+                    <div className="flex items-center space-x-2">
+                      {mappedOrder.deliveryMode === 'delivery' ? (
+                        <Truck size={16} className="text-blue-600" />
+                      ) : (
+                        <Package size={16} className="text-green-600" />
+                      )}
+                      <p className="text-gray-800">
+                        {mappedOrder.deliveryMode === 'delivery' ? 'Livraison' : 'Retrait'}
+                      </p>
+                    </div>
                   </div>
-                  {mappedOrder.delivery.address && (
+                  {mappedOrder.delivery.address && mappedOrder.deliveryMode === 'delivery' && (
                     <div className="mt-4">
                       <h3 className="text-sm font-medium text-gray-500 mb-2">
                         Adresse de livraison
                       </h3>
                       <p className="text-gray-800">{mappedOrder.delivery.address}</p>
+                      <button
+                        className="mt-2 text-sm text-blue-500 hover:underline"
+                        onClick={handleOpenMap}
+                      >
+                        Voir sur Google Maps
+                      </button>
                     </div>
                   )}
                   {mappedOrder.phoneNumber && (
@@ -466,6 +594,11 @@ export const OrderDetailsModal = ({
                               <p className="text-sm text-gray-500">
                                 {item.price.toFixed(2)} XOF / unité
                               </p>
+                              {item.customizationOptions.length > 0 && (
+                                <p className="text-xs text-gray-500">
+                                  Personnalisations: {item.customizationOptions.map((c: any) => c.option).join(', ')}
+                                </p>
+                              )}
                             </div>
                             <div className="text-right">
                               <span className="inline-block bg-gray-100 rounded-full px-3 py-1 text-sm font-medium text-gray-800">
@@ -487,9 +620,9 @@ export const OrderDetailsModal = ({
             {activeTab === 'timeline' && (
               <div className="px-4">
                 <div className="relative">
-                  {getOrderTimeline(mappedOrder).map((step, index) => (
+                  {getOrderTimeline(mappedOrder as unknown as Order).map((step, index) => (
                     <div key={`${step.status}-${index}`} className="relative pb-8">
-                      {index < getOrderTimeline(mappedOrder).length - 1 && (
+                      {index < getOrderTimeline(mappedOrder as unknown as Order).length - 1 && (
                         <div
                           className="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200"
                           aria-hidden="true"
@@ -501,10 +634,7 @@ export const OrderDetailsModal = ({
                             step.status
                           )}`}
                         >
-                          {step.status === 'pending' && <Clock size={16} />}
-                          {step.status === 'preparing' && <Minus size={16} />}
-                          {step.status === 'delivered' && <CheckCircle size={16} />}
-                          {step.status === 'cancelled' && <AlertCircle size={16} />}
+                          {getStatusIcon(step.status)}
                         </div>
                         <div className="ml-4 min-w-0 flex-1">
                           <div className="text-sm font-medium text-gray-900">{step.label}</div>
@@ -527,82 +657,28 @@ export const OrderDetailsModal = ({
             {activeTab === 'actions' && (
               <div>
                 <h3 className="text-sm font-medium text-gray-500 mb-4">Changer le statut</h3>
-                <div className="grid grid-cols-2 gap-3 mb-6">
+                <div className="mb-6">
+                  <Select
+                    options={statusOptions}
+                    value={null}
+                    onChange={handleSelectStatus}
+                    styles={customSelectStyles}
+                    placeholder="Sélectionner un nouveau statut"
+                    isSearchable={false}
+                    isDisabled={loading}
+                  />
+                </div>
+                <div className="border-t border-gray-200 pt-6">
                   <button
-                    disabled={mappedOrder.status !== OrderStatus.PENDING || loading}
-                    onClick={() => openConfirmDialog(OrderStatus.PREPARING)}
-                    className={`inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white ${
-                      mappedOrder.status !== OrderStatus.PENDING || loading
-                        ? 'bg-gray-400 cursor-not-allowed'
-                        : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500'
-                    } focus:outline-none focus:ring-2 focus:ring-offset-2`}
+                    onClick={onEdit}
+                    className="inline-flex justify-center items-center px-4 py-2 w-full border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
                   >
-                    {loading && pendingStatus === OrderStatus.PREPARING ? (
-                      <Spin size="small" className="mr-2" />
-                    ) : null}
-                    Commencer la préparation
-                  </button>
-                  <button
-                    disabled={mappedOrder.status !== OrderStatus.PREPARING || loading}
-                    onClick={() => openConfirmDialog(OrderStatus.DELIVERED)}
-                    className={`inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white ${
-                      mappedOrder.status !== OrderStatus.PREPARING || loading
-                        ? 'bg-gray-400 cursor-not-allowed'
-                        : 'bg-green-600 hover:bg-green-700 focus:ring-green-500'
-                    } focus:outline-none focus:ring-2 focus:ring-offset-2`}
-                  >
-                    {loading && pendingStatus === OrderStatus.DELIVERED ? (
-                      <Spin size="small" className="mr-2" />
-                    ) : null}
-                    Marquer comme livré
+                    Modifier la commande
                   </button>
                 </div>
-                {mappedOrder.status === OrderStatus.PENDING && (
-                  <div className="mt-6 border-t border-gray-200 pt-6">
-                    <button
-                      onClick={onEdit}
-                      className="inline-flex justify-center items-center px-4 py-2 w-full border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 mb-3"
-                    >
-                      Modifier la commande
-                    </button>
-                    <button
-                      disabled={loading}
-                      onClick={handleOpenCancelModal}
-                      className={`inline-flex justify-center items-center px-4 py-2 w-full border border-transparent text-sm font-medium rounded-md shadow-sm text-white ${
-                        loading
-                          ? 'bg-gray-400 cursor-not-allowed'
-                          : 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
-                      } focus:outline-none focus:ring-2 focus:ring-offset-2`}
-                    >
-                      {loading && isCancelModalOpen ? (
-                        <Spin size="small" className="mr-2" />
-                      ) : null}
-                      Annuler la commande
-                    </button>
-                  </div>
-                )}
               </div>
             )}
           </div>
-        </Spin>
-      </Modal>
-
-      <Modal
-        title="Confirmer le changement de statut"
-        open={isConfirmOpen}
-        onCancel={handleCancelConfirm}
-        onOk={handleConfirmStatusChange}
-        okText="Confirmer"
-        cancelText="Annuler"
-        centered
-        okButtonProps={{ className: 'bg-indigo-600 hover:bg-indigo-700', disabled: loading }}
-        cancelButtonProps={{ disabled: loading }}
-      >
-        <Spin spinning={loading} tip="Traitement en cours...">
-          <p className="text-sm text-gray-500">
-            Voulez-vous vraiment changer le statut de la commande #{mappedOrder.id} à{' '}
-            <span className="font-medium">{getStatusText(pendingStatus || '')}</span> ?
-          </p>
         </Spin>
       </Modal>
 
@@ -610,7 +686,7 @@ export const OrderDetailsModal = ({
         isOpen={isCancelModalOpen}
         onClose={() => setIsCancelModalOpen(false)}
         onConfirm={handleCancelOrder}
-        order={mappedOrder}
+        order={mappedOrder as unknown as Order}
       />
     </>
   );

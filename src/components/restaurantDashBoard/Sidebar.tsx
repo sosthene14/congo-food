@@ -31,7 +31,6 @@ const {user} = useAuthStore()
   const menuItems = [
     { name: "dashboard", label: "Tableau de bord", icon: LayoutDashboard },
     // { name: "menu", label: "Gestion des menus", icon: Menu },
-    { name: "plats", label: "Gestion des plats", icon: Utensils },
     {
       name: "orders",
       label: "Gestion des commandes",
@@ -41,6 +40,8 @@ const {user} = useAuthStore()
         { name: "general", label: "Vue Générale", value: "orders/general" },
       ],
     },
+        { name: "plats", label: "Gestion des plats", icon: Utensils },
+
     {
       name: "restaurants",
       label: "Gestion du restaurant",
@@ -107,7 +108,7 @@ const {user} = useAuthStore()
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            className="lg:hidden fixed inset-0 bg-black bg-opacity-30 z-20"
+            className="lg:hidden fixed inset-0 bg-black/30 z-20"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -169,7 +170,12 @@ const {user} = useAuthStore()
                
   {user?.restaurantLogo && user.restaurantLogo.trim() !== '' ? (
 
-    <img src={user.restaurantLogo} alt="Logo du restaurant" className="w-16 h-16  rounded-full" />
+   <img 
+  src={user.restaurantLogo} 
+  alt="Logo du restaurant" 
+  className="max-w-16 max-h-16 rounded-full object-contain"
+/>
+
   
   ) : (
     <div className="w-10 h-10 rounded-full flex items-center justify-center bg-orange-600 overflow-hidden">
@@ -331,7 +337,7 @@ const {user} = useAuthStore()
         setSidebarOpen={setSidebarOpen}
         activeSection={activeSection}
       />
-      <DashboardContent activeSection={activeSection} />
+      <DashboardContent setActiveSection={setActiveSection} activeSection={activeSection} />
     </div>
       </motion.div>
     </>

@@ -1,35 +1,104 @@
-import { Clock, Star } from "lucide-react";
+ import { Clock, Star } from "lucide-react";
 import { Restaurant } from "../../../store/useRestaurantStore";
+import { isRestaurantOpen } from "../../RestaurantCard";
 
 interface RestaurantHeaderProps {
   restaurant?: Restaurant;
 }
 
+// Fonction pour trouver la prochaine ouverture prévue
+const getNextOpening = (restaurant: Restaurant): { date: string; time: string } | null => {
+  const now = new Date();
+  const today = now.toISOString().split("T")[0];
+ 
+  // Vérifier les exceptions pour aujourd'hui et les 7 prochains jours
+  const futureExceptions = restaurant.restaurantOpeningHoursExceptions
+    ?.filter((exception) => new Date(exception.date) >= now)
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+  if (futureExceptions && futureExceptions.length > 0) {
+    for (const exception of futureExceptions) {
+      if (exception.hours?.length > 0) {
+        const exceptionDate = new Date(exception.date);
+        if (exceptionDate.toISOString().split("T")[0] === today) {
+          // Vérifier si une plage horaire future existe aujourd'hui
+          const futureHours = exception.hours.filter((hour) => {
+            const [hourStart] = hour.start.split(":").map(Number);
+            const hourDate = new Date(now);
+            hourDate.setHours(hourStart, 0, 0, 0);
+            return hourDate > now;
+          });
+          if (futureHours.length > 0) {
+            return {
+              date: exceptionDate.toLocaleDateString("fr-FR", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              }),
+              time: futureHours[0].start,
+            };
+          }
+        } else {
+          // Renvoyer la première plage horaire du prochain jour avec exception
+          return {
+            date: exceptionDate.toLocaleDateString("fr-FR", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }),
+            time: exception.hours[0].start,
+          };
+        }
+      }
+    }
+  }
+
+  // Si pas d'exceptions, vérifier les heures par défaut pour les 7 prochains jours
+  const daysOfWeek = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+  for (let i = 0; i < 7; i++) {
+    const nextDate = new Date(now);
+    nextDate.setDate(now.getDate() + i);
+    const nextDayOfWeek = daysOfWeek[nextDate.getDay() === 0 ? 6 : nextDate.getDay() - 1];
+    const defaultHours = restaurant.restaurantDefaultOpeningHours?.[nextDayOfWeek as keyof typeof restaurant.restaurantDefaultOpeningHours];
+
+    if (defaultHours && defaultHours.length > 0) {
+      return {
+        date: nextDate.toLocaleDateString("fr-FR", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        }),
+        time: defaultHours[0].start,
+      };
+    }
+  }
+
+  return null;
+};
+
 const RestaurantHeader = ({ restaurant }: RestaurantHeaderProps) => {
-  const getDayName = (): string => {
-    const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-    return days[new Date().getDay()];
-  };
+  const getDayName = () => {
+      const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+      if (!restaurant) return days[new Date().getDay()];
+      return days[new Date().getDay()] as keyof typeof restaurant.restaurantDefaultOpeningHours;
+    };
 
   const currentDay = getDayName();
-  const todaysHours = restaurant?.restaurantDefaultOpeningHours?.[currentDay] ?? [];
+  const today = new Date().toISOString().split("T")[0];
+  
+  // Vérifier les heures exceptionnelles pour aujourd'hui
+  const todayException = restaurant?.restaurantOpeningHoursExceptions?.find(
+    (exception) => exception.date.split("T")[0] === today
+  );
+  
+  // Utiliser les heures exceptionnelles si disponibles, sinon les heures par défaut
+  const todaysHours = todayException?.hours ?? restaurant?.restaurantDefaultOpeningHours?.[currentDay] ?? [];
 
-  const isRestaurantOpenNow = (): boolean => {
-    if (!restaurant?.isOpen) return false;
+  // Déterminer si le restaurant est ouvert
+  const isOpen = restaurant ? isRestaurantOpen(restaurant) : false;
 
-    const now = new Date();
-    const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
-
-    const today = now.toISOString().split("T")[0];
-    const exceptions = restaurant?.restaurantOpeningHoursExceptions;
-
-    if (exceptions?.[today]) {
-      return exceptions[today].some((period) => currentTime >= period.start && currentTime <= period.end);
-    }
-
-    return todaysHours.some((period) => currentTime >= period.start && currentTime <= period.end);
-  };
-
+  // Obtenir la prochaine ouverture si fermé
+  const nextOpening = restaurant && !isOpen ? getNextOpening(restaurant) : null;
   return (
     <div className="bg-white rounded-2xl shadow-lg overflow-hidden mb-8">
       <div className="relative h-64">
@@ -44,7 +113,7 @@ const RestaurantHeader = ({ restaurant }: RestaurantHeaderProps) => {
             <div className="flex items-center mt-2">
               <Star className="h-5 w-5 text-yellow-400 fill-yellow-400" />
               <span className="ml-2 text-sm">
-                {restaurant?.restaurantRating?.toFixed(1) ?? "Nouveau"}
+                {restaurant?.restaurantRatingCount?.toFixed(1) ?? "Nouveau"}
                 {restaurant?.restaurantRatingCount ? ` (${restaurant.restaurantRatingCount} avis)` : ""}
               </span>
             </div>
@@ -61,23 +130,32 @@ const RestaurantHeader = ({ restaurant }: RestaurantHeaderProps) => {
           />
         </div>
       </div>
-      <div className="p-6">
-        <div className="flex items-center mb-4">
-          <Clock className="h-5 w-5 text-orange-500 mr-2" />
-          <div className="text-sm">
-            <span className={`font-medium ${isRestaurantOpenNow() ? "text-green-600" : "text-red-600"}`}>
-              {isRestaurantOpenNow() ? "Ouvert" : "Fermé"}
-            </span>
-            <span className="mx-2">•</span>
-            {todaysHours.map((period, i) => (
-              <span key={i}>
-                {i > 0 && ", "}
-                {period.start} - {period.end}
+     <div className="p-6">
+          <div className="flex items-center mb-4">
+            <Clock className="h-5 w-5 text-orange-500 mr-2" />
+            <div className="text-sm">
+              <span className={`font-medium ${isOpen ? "text-green-600" : "text-red-600"}`}>
+                {isOpen ? "Ouvert" : "Fermé"}
               </span>
-            ))}
+              {!isOpen && nextOpening && (
+                <span className="ml-2 text-gray-600">
+                  (Ouverture prévue le {nextOpening.date} à {nextOpening.time})
+                </span>
+              )}
+              <span className="mx-2">•</span>
+              {todaysHours.length > 0 ? (
+                todaysHours.map((period: { start: string; end: string }, i: number) => (
+                  <span key={i}>
+                    {i > 0 && ", "}
+                    {period.start} - {period.end}
+                  </span>
+                ))
+              ) : (
+                <span>Fermé aujourd'hui</span>
+              )}
+            </div>
           </div>
         </div>
-      </div>
     </div>
   );
 };

@@ -1,3 +1,5 @@
+import { Dish } from "./dish";
+
 export interface OrderItem {
     dishId: string;
     quantity: number;
@@ -34,13 +36,28 @@ export interface OrderItem {
     clientId: string;
     items: OrderItem[];
     total: number;
+    totalPrice: number;
+    deliveryLocation?: {
+      latitude: number;
+      longitude: number;
+    }
+    cancellationReason?: string;
+    deliveryFee: number;
+    cancellationCustomReason?: string;
+    orderId: string;
+    customerName?: string;
+     phoneNumber?: string;
+    paymentMethod: 'cash' | 'card' | 'mobile';
+    address?: string;
+    deliveryMode: 'delivery' | 'pickup';
     status: OrderStatus;
-    createdAt: Date 
-    updatedAt: Date;
+    createdAt: string;
+    updatedAt: string;
     preparingTime?: Date  ;
     cancelledTime?: Date  ;
     deliveredTime?: Date  ;
     readyTime?: Date  ;
+    cart:Dish[]
     payment: {
       method: PaymentMethod;
       amount: number;

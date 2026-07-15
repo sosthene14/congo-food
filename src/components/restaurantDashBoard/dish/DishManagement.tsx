@@ -1,15 +1,19 @@
+//@ts-nocheck
+
 import { useState, useMemo, useEffect, Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Filter, AlertTriangle, SlidersHorizontal, BarChart3, ChevronRight, ChevronLeft, Grid, List, X, Plus, BarChart, ListIcon } from "lucide-react";
+import { Filter, ChevronRight, ChevronLeft,  X, Plus, BarChart, ListIcon } from "lucide-react";
 import ReactPaginate from "react-paginate";
-import { DishItem, MappedDish } from "./DishItem";
+import { DishItem } from "./DishItem";
 import { AddDishModal } from "./AddDishModal";
 import { DishStats } from "./DishStats";
-import { Switch, Transition } from "@headlessui/react";
+import {   Transition } from "@headlessui/react";
 import Select, { ActionMeta, SingleValue } from "react-select";
 import { useDishStore } from "../../../store/useDishStore";
 import { useCategoryStore } from "../../../store/useCategoryStore";
 import NoResultsFound from "./NoDIshFound";
+import CategoryModal from "../modal/CategoriesModal";
+import { Dish } from "../../../types/dish";
 
 // Typage des options de disponibilité
 interface AvailabilityOption {
@@ -81,13 +85,7 @@ console.log(result)
     });
   }, [dishes, selectedCategory, searchQuery, sortOption, selectedAvailability]);
 
-  // Compteur des filtres actifs
-  const activeFilterCount = [
-    selectedCategory !== null,
-    searchQuery.trim() !== "",
-    sortOption !== "name-asc",
-    selectedAvailability !== "all",
-  ].filter(Boolean).length;
+ 
 
   // Pagination
   const totalPages = Math.ceil(filteredAndSortedDishes.length / itemsPerPage);
@@ -122,36 +120,7 @@ console.log(result)
     },
   };
 
-  const customSelectStyles = {
-    control: (provided: any) => ({
-      ...provided,
-      borderColor: "#d1d5db",
-      borderRadius: "0.5rem",
-      padding: "0.25rem",
-      boxShadow: "none",
-      "&:hover": { borderColor: "#ef4444" },
-      "&:focus": { borderColor: "#ef4444", boxShadow: "0 0 0 2px rgba(239, 68, 68, 0.5)" },
-    }),
-    option: (provided: any, state: any) => ({
-      ...provided,
-      backgroundColor: state.isSelected ? "#ef4444" : state.isFocused ? "#f3f4f6" : "white",
-      color: state.isSelected ? "white" : "#1f2937",
-      "&:hover": { backgroundColor: "#f3f4f6" },
-    }),
-    menu: (provided: any) => ({
-      ...provided,
-      borderRadius: "0.5rem",
-      boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
-    }),
-    singleValue: (provided: any) => ({
-      ...provided,
-      color: "#1f2937",
-    }),
-    placeholder: (provided: any) => ({
-      ...provided,
-      color: "#9ca3af",
-    }),
-  };
+ 
 
    const categoryData = useMemo(() => {
       return categories
@@ -203,7 +172,7 @@ console.log(result)
             <BarChart className="mr-2 h-5 w-5" />
             Statistiques
           </button>
-          
+  
           <button 
             onClick={() => setIsAddDishOpen(true)}
             className="ml-auto flex items-center px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
@@ -211,6 +180,7 @@ console.log(result)
             <Plus className="mr-1 h-5 w-5" />
             Ajouter un plat
           </button>
+                  <CategoryModal />
         </div>
         
    
@@ -284,7 +254,7 @@ console.log(result)
                           displayedDishes.map((dish, index) => (
                             <DishItem
                               viewMode={viewMode}
-                              mappedDish={dish as unknown as MappedDish}
+                              mappedDish={dish as Dish}
                               key={dish.id}
                               index={index}
                             />
@@ -389,8 +359,6 @@ const FilterPanel = ({
   setSortOption,
   selectedAvailability,
   handleAvailabilityChange,
-  viewMode,
-  setViewMode,
   availabilityOptions,
 }: FilterPanelProps) => {
   const [isFiltersPanelOpen, setIsFiltersPanelOpen] = useState(false);

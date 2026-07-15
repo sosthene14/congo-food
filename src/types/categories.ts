@@ -6,6 +6,7 @@ export interface Category {
   createdAt: string;
   updatedAt: string;
   isActive: boolean;
+  totalRevenue: number;
   addedBy: string;
   imageFile:File
   }

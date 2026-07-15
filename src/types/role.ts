@@ -1,5 +1,5 @@
 export const ROLES = {
     RESTAURANT: 'restaurant',
-    CLIENT: 'client',
+    CUSTOMER: 'customer',
     ADMIN: 'admin'
 }

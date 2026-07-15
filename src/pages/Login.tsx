@@ -4,8 +4,10 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ChevronRight, Loader2 } from 'lucide-react';
+import { motion } from 'framer-motion'; // Import Framer Motion
 import Header from '../components/layout/Header';
 import useLogin from '../hooks/useLogin';
+import { foodloginres } from '../assets/images/image';
 
 // Validation schema
 const loginSchema = z.object({
@@ -14,6 +16,12 @@ const loginSchema = z.object({
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
+
+// Animation variants for fade-in
+const fadeInVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
+};
 
 const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -34,14 +42,19 @@ const Login: React.FC = () => {
     <div
       className="min-h-screen flex flex-col bg-cover bg-center bg-no-repeat"
       style={{
-        backgroundImage: `url('https://images.unsplash.com/photo-1513104890138-7c749659a591?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80')`,
+        backgroundImage: `url(${foodloginres})`,
       }}
     >
       <Header />
       <main className="flex-grow flex items-center justify-center p-4">
-        <div className="w-full max-w-xl bg-white/10 backdrop-blur-md rounded-2xl shadow-xl p-8 border border-white/20">
-          <h1 className="text-2xl font-bold text-white mb-8 text-center">Connexion</h1>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <motion.div
+          className="w-full max-w-xl bg-black/50 backdrop-blur-md rounded-2xl shadow-xl p-8 border border-white/20"
+          variants={fadeInVariants}
+          initial="hidden"
+          animate="visible"
+        >
+          <h1 className="text-2xl font-bold text-white mb-4 text-center">Connexion</h1>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-white mb-1">
                 Adresse email
@@ -163,7 +176,7 @@ const Login: React.FC = () => {
               Inscrivez-vous
             </Link>
           </p>
-        </div>
+        </motion.div>
       </main>
     </div>
   );

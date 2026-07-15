@@ -3,6 +3,8 @@ import axios, { AxiosInstance } from "axios";
 import { API_URL } from "../services/api";
 import useAuthStore from "../store/authStore";
 import { useUserOrderStore } from "../store/useOrderStore";
+import { Order } from "../types/order";
+import toast from "react-hot-toast";
 
 // Interfaces for order data
 export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'delivered' | 'cancelled';
@@ -18,7 +20,7 @@ export interface CartItem {
   preparationTime: number;
   ingredients: string[];
   restaurantRatingCount: number;
-  price?: number;
+  price: number;
   multiPrice: { price: number; description?: string }[];
   imageUrl?: string;
   categoryId: string;
@@ -38,25 +40,9 @@ export interface CartItem {
   certifications: string[];
   quantity: number;
   customizations: { [key: string]: string };
-  selectedPrice: number;
 }
 
-export interface Order {
-  id: string;
-  cart: CartItem[];
-  deliveryLocation: string;
-  deliveryMode: 'pickup' | 'delivery';
-  totalPrice: number;
-  paymentMethod: 'cash' | 'card' | 'mobile';
-  createAccount: boolean;
-  status: OrderStatus;
-  userId: string;
-  createdAt: string;
-  updatedAt: string;
-  restaurantId: string;
-  cancellationReason?: string;
-  cancellationCustomReason?: string;
-}
+ 
 
 const useOrders = () => {
   const { orders, setOrders } = useUserOrderStore();
@@ -83,6 +69,7 @@ const useOrders = () => {
       return response.data;
     } catch (err: any) {
       const errorMessage: string = err.response?.data?.message || "Failed to create order";
+      toast.error(errorMessage)
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -143,19 +130,22 @@ const useOrders = () => {
   // Update order status (restaurant-only)
   const updateOrderStatus = async (
     id: string,
-    status: OrderStatus,
+    status: string,
     cancellationReason?: string,
     cancellationCustomReason?: string
   ): Promise<Order> => {
     setLoading(true);
     setError(null);
+   
     try {
       const response = await axiosInstance.patch(`/${id}/status`, {
-        status,
+        status:status.toLocaleLowerCase(),
         cancellationReason,
         cancellationCustomReason,
       });
+      console.log(response.data)
       setOrders(orders.map((ord) => (ord.id === id ? response.data : ord)));
+      toast.success("Commande mise à jour avec succès !");
       return response.data;
     } catch (err: any) {
       const errorMessage: string = err.response?.data?.message || "Failed to update order status";

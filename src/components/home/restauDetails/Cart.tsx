@@ -1,8 +1,7 @@
+import { useState, useEffect } from "react";
 import { ShoppingCart, Minus, Plus, X } from "lucide-react";
-import { useState } from "react";
-import { CartItem } from "./RestaurantsDetails";
 import OrderConfirmationModal from "./OrderConfirmationModal";
-import { Modal } from "antd";
+import { CartItem } from "../../../hooks/useOrder";
 
 interface CartProps {
   cart: CartItem[];
@@ -11,8 +10,27 @@ interface CartProps {
   setIsCartOpen: (open: boolean) => void;
 }
 
+ 
 const Cart = ({ cart, setCart, isCartOpen, setIsCartOpen }: CartProps) => {
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+    const [deliveryFee,  ] = useState<number>(0); // Default to 0 until a zone is selected
+
+  // Load cart from localStorage on mount
+  useEffect(() => {
+    const storedCart = localStorage.getItem("cart");
+    if (storedCart) {
+      try {
+        setCart(JSON.parse(storedCart));
+      } catch (error) {
+        console.error("Error parsing cart from localStorage:", error);
+      }
+    }
+  }, [setCart]);
+
+  // Save cart to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem("cart", JSON.stringify(cart));
+  }, [cart]);
 
   const removeFromCart = (index: number) => {
     setCart(cart.filter((_, i) => i !== index));
@@ -29,7 +47,7 @@ const Cart = ({ cart, setCart, isCartOpen, setIsCartOpen }: CartProps) => {
   };
 
   const getTotalPrice = (): number => {
-    return cart.reduce((total, item) => {
+    const itemsTotal = cart.reduce((total, item) => {
       let itemPrice = item?.selectedPrice ?? item?.multiPrice?.[0]?.price ?? item?.price ?? 0;
 
       if (item?.customizations) {
@@ -48,7 +66,10 @@ const Cart = ({ cart, setCart, isCartOpen, setIsCartOpen }: CartProps) => {
 
       return total + itemPrice * item.quantity;
     }, 0);
+    return itemsTotal + deliveryFee;
   };
+
+ 
 
   const renderCartContent = () => {
     if (!cart?.length) {
@@ -123,23 +144,21 @@ const Cart = ({ cart, setCart, isCartOpen, setIsCartOpen }: CartProps) => {
           ))}
         </div>
         <div className="mt-6 space-y-2">
-          <div className="flex justify-between text-sm">
-            <span>Sous-total</span>
-            <span>{getTotalPrice().toFixed(2)}XAF</span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span>Frais de livraison</span>
-            <span>2.99€</span>
-          </div>
+        
+      
+      
           <div className="flex justify-between font-bold pt-2 border-t border-gray-200">
             <span>Total</span>
-            <span>{(getTotalPrice() + 2.99).toFixed(2)}XAF</span>
+            <span>{getTotalPrice().toFixed(2)}XAF</span>
           </div>
         </div>
         <button
-          onClick={() => setIsOrderModalOpen(true)}
+          onClick={() => {
+         
+            setIsOrderModalOpen(true);
+          }}
           disabled={!cart.length}
-          className="w-full cursor-pointer mt-4 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-md font-medium transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+          className="orange-btn w-full cursor-pointer mt-4 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-md font-medium transition disabled:bg-gray-300 disabled:cursor-not-allowed"
         >
           Passer la commande
         </button>
@@ -155,7 +174,7 @@ const Cart = ({ cart, setCart, isCartOpen, setIsCartOpen }: CartProps) => {
       {/* Mobile cart button */}
       <div className="xl:hidden fixed bottom-6 right-6 z-50">
         <button
-          className="flex items-center justify-center bg-orange-500 text-white p-4 rounded-full shadow-lg hover:bg-orange-600 transition"
+          className="orange-btn flex items-center justify-center bg-orange-500 text-white p-4 rounded-full shadow-lg hover:bg-orange-600 transition"
           onClick={() => setIsCartOpen(true)}
         >
           <ShoppingCart className="h-6 w-6" />
@@ -173,9 +192,9 @@ const Cart = ({ cart, setCart, isCartOpen, setIsCartOpen }: CartProps) => {
           <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl shadow-lg max-h-[80vh] overflow-y-auto">
             <div className="p-6 border-b border-gray-200 sticky top-0 bg-white z-10">
               <h2 className="text-xl font-bold">Votre panier</h2>
-              <button 
+              <button
+                className="orange-btn absolute top-6 right-6 text-orange-500 hover:text-orange-600"
                 onClick={() => setIsCartOpen(false)}
-                className="absolute top-6 right-6"
               >
                 <X className="h-6 w-6" />
               </button>
@@ -193,15 +212,13 @@ const Cart = ({ cart, setCart, isCartOpen, setIsCartOpen }: CartProps) => {
         <div className="p-6 flex-1 overflow-y-auto">{renderCartContent()}</div>
       </div>
 
-
-   <OrderConfirmationModal
+      <OrderConfirmationModal
         isOpen={isOrderModalOpen}
         onClose={() => setIsOrderModalOpen(false)}
         cart={cart}
-        totalPrice={getTotalPrice() + 2.99}
+        totalPrice={getTotalPrice()}
         clearCart={() => setCart([])}
       />
-   
     </div>
   );
 };

@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import useAuthStore from '../store/authStore';
-import { toast } from 'react-toastify';
+import useAuthStore, { User } from '../store/authStore';
+import toast from 'react-hot-toast';
 
 interface RegisterData {
   name: string;
   email: string;
   password: string;
-  role: 'client' | 'restaurant';
+  role: 'customer' | 'restaurant';
 }
 
 interface AuthResponse {
@@ -18,7 +18,7 @@ interface AuthResponse {
     id: string;
     name: string;
     email: string;
-    role: 'client' | 'restaurant';
+    role: 'customer' | 'restaurant';
   };
 }
 
@@ -32,12 +32,12 @@ const useRegister = () => {
     try {
       const response = await api.post<AuthResponse>('/auth/register', data);
       const { accessToken, refreshToken, user } = response.data;
-      setAuth(user, accessToken, refreshToken);
+      setAuth(user as User, accessToken, refreshToken);
       toast.success('Inscription réussie !');
       navigate('/dashboard');
     } catch (error: any) {
-      const errorMessage =
-        error.response?.data?.error || "Erreur lors de l'inscription. Veuillez réessayer.";
+      console.error('Register error:', error);
+      const errorMessage =error.response?.data?.erreur ;
       toast.error(errorMessage);
     } finally {
       setIsLoading(false);

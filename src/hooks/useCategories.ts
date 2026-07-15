@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import api from '../services/api';
 import { Category } from '../types/categories';
 import { useCategoryStore } from '../store/useCategoryStore';
+import toast from 'react-hot-toast';
 
 export const useCategoryApi = () => {
     const { setCategories, setLoading, setError, addCategory, updateCategory, deleteCategory } = useCategoryStore();
@@ -35,34 +36,21 @@ export const useCategoryApi = () => {
     }, [setLoading, setError]);
 
     const createCategory = useCallback(
-        async (category: Omit<Category, 'id' | 'createdAt' | 'updatedAt'>, imageFile?: File) => {
+        async (category: { name: string }) => {
             setLoading(true);
             setError(null);
             try {
-                const formData = new FormData();
-                Object.entries(category).forEach(([key, value]) => {
-                    if (key !== 'imageFile' && value !== undefined) {
-                        formData.append(key, value.toString());
-                    }
-                });
-                if (imageFile) {
-                    formData.append('imageFile', imageFile);
-                }
-
-                const response = await api.post('/categories', formData, {
-                    headers: { 'Content-Type': 'multipart/form-data' },
+             
+                const response = await api.post('/categories', category, {
                 });
 
                 const newCategory = {
                     ...category,
-                    id: response.data.id,
-                    createdAt: new Date().toISOString(),
-                    updatedAt: new Date().toISOString(),
-                    imageUrl: response.data.image_url,
                 };
 
-                addCategory(newCategory);
+                addCategory(newCategory as Category);
             } catch (err: any) {
+                toast.error(err.response.data.error || 'Erreur lors de la création de la catégorie');
                 setError(err.message || 'Erreur lors de la création de la catégorie');
                 throw err;
             } finally {
